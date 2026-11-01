@@ -764,12 +764,23 @@ const handleContactSubmit = async (e) => {
                       Our latest event has wrapped up! Explore the moments captured in our gallery, or stay connected while we plan our next initiative.
                     </p>
                   </div>
-
-                  <div className="flex flex-wrap gap-3">
+                  <div className="flex flex-wrap gap-3 relative z-20">
                     <button
-                    onClick={() => setActiveTab('gallery')}
-                    className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold uppercase tracking-wider border border-white/10 transition-colors"
+                    type="button"
+                    onClick={() => {
+                      const galleryElement = document.getElementById('past-highlights-gallery');
+                      if (galleryElement) {
+                        galleryElement.scrollIntoView({ behavior: 'smooth' });
+                      }
+                    }}
+                    className="px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer relative z-30 select-none active:scale-95 group flex items-center gap-2"
+                    style={{
+                      backgroundColor: `${ORANGE_LIGHT}15`, // Subtly tinted orange background
+                      border: `1px solid ${ORANGE_LIGHT}44`,  // Soft orange border
+                      color: 'white',
+                    }}
                   >
+                    <span style={{ color: ORANGE_LIGHT }}>✦</span> 
                     Explore Past Highlights
                   </button>
                   </div>
@@ -779,7 +790,7 @@ const handleContactSubmit = async (e) => {
           </Reveal>
 
       {/* GALLERY GRID */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div id="past-highlights-gallery" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {pastEvents.map((event, idx) => {
           const isFeatured = idx === 0;
 
