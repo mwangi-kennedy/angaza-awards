@@ -679,37 +679,41 @@ const handleContactSubmit = async (e) => {
             </Reveal>
             <h2 className="font-serif text-3xl font-bold mb-10">Events &amp; Gallery</h2>
 
-            {/* COUNTDOWN CARD */}
-            <Reveal variant="fade-up">
-              <div
-                className="rounded-3xl p-8 sm:p-10 mb-10"
-                style={{
-                  background: `linear-gradient(120deg, ${ORANGE}1f, transparent)`,
-                  border: `1px solid ${ORANGE}33`,
-                }}
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-                  <div>
-                    <span
-                      className="text-[10px] font-mono uppercase tracking-widest"
-                      style={{ color: ORANGE_LIGHT }}
-                    >
-                      {countdown.isPast ? 'Happening Now' : 'Next Charity Event'}
-                    </span>
-                    <h3 className="font-serif text-2xl font-bold mt-2">{NEXT_EVENT.name}</h3>
-                    <p className="text-sm text-gray-400 mt-1">
-                      {new Date(NEXT_EVENT.dateISO).toLocaleDateString('en-KE', {
-                        weekday: 'long',
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                      })}
-                      {' · '}
-                      {NEXT_EVENT.location}
-                    </p>
-                  </div>
+            {/* DYNAMIC EVENT & HIGHLIGHTS CARD */}
+          <Reveal variant="fade-up">
+            <div
+              className="rounded-3xl p-8 sm:p-10 mb-10"
+              style={{
+                background: NEXT_EVENT && !countdown.isPast
+                  ? `linear-gradient(120deg, ${ORANGE}1f, transparent)`
+                  : `linear-gradient(120deg, rgba(255,255,255,0.03), transparent)`,
+                border: `1px solid ${NEXT_EVENT && !countdown.isPast ? `${ORANGE}33` : 'rgba(255,255,255,0.08)'}`,
+              }}
+            >
+              {NEXT_EVENT && !countdown.isPast ? (
+                /* --- STATE 1: ACTIVE UPCOMING EVENT WITH COUNTDOWN --- */
+                <div>
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+                    <div>
+                      <span
+                        className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 rounded-md"
+                        style={{ backgroundColor: `${ORANGE}22`, color: ORANGE_LIGHT }}
+                      >
+                        Next Scheduled Event
+                      </span>
+                      <h3 className="font-serif text-2xl font-bold mt-3">{NEXT_EVENT.name}</h3>
+                      <p className="text-sm text-gray-400 mt-1">
+                        {new Date(NEXT_EVENT.dateISO).toLocaleDateString('en-KE', {
+                          weekday: 'long',
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                        })}
+                        {' · '}
+                        {NEXT_EVENT.location}
+                      </p>
+                    </div>
 
-                  {!countdown.isPast && (
                     <div className="flex gap-3">
                       {[
                         { value: countdown.days, label: 'Days' },
@@ -733,23 +737,46 @@ const handleContactSubmit = async (e) => {
                         </div>
                       ))}
                     </div>
-                  )}
-                </div>
+                  </div>
 
-                <div className="mt-6 flex flex-wrap gap-4">
-                  <button
-                    onClick={() => {
-                      setActiveTab('programmes');
-                      setProgramSubTab('donate');
-                    }}
-                    className="px-5 py-3 rounded-xl text-black text-xs font-bold uppercase tracking-wider hover:scale-[1.02] transition-transform"
-                    style={{ backgroundColor: ORANGE }}
-                  >
-                    I Want to Attend
-                  </button>
+                  <div className="mt-6">
+                    <button
+                      onClick={() => {
+                        setActiveTab('programmes');
+                        setProgramSubTab('donate');
+                      }}
+                      className="px-5 py-3 rounded-xl text-black text-xs font-bold uppercase tracking-wider hover:scale-[1.02] transition-transform"
+                      style={{ backgroundColor: ORANGE }}
+                    >
+                      I Want to Attend
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </Reveal>
+              ) : (
+                /* --- STATE 2: NO UPCOMING EVENT / RECENT EVENT ENDED --- */
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+                  <div>
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-gray-400 border border-gray-700 px-2.5 py-1 rounded-md">
+                      Community & Outreach
+                    </span>
+                    <h3 className="font-serif text-2xl font-bold mt-3">Recent Events & Gallery</h3>
+                    <p className="text-sm text-gray-400 mt-1 max-w-xl">
+                      Our latest event has wrapped up! Explore the moments captured in our gallery, or stay connected while we plan our next initiative.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                    onClick={() => setActiveTab('gallery')}
+                    className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold uppercase tracking-wider border border-white/10 transition-colors"
+                  >
+                    Explore Past Highlights
+                  </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </Reveal>
 
       {/* GALLERY GRID */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
