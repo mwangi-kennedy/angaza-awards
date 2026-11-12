@@ -1212,26 +1212,15 @@ const handleContactSubmit = async (e) => {
     </p>
   </div>
 
-  <button
-    onClick={() => {
-      const el = document.getElementById('events-gallery');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
-      } else {
-        // If on another tab, switch to home first then scroll
-        setActiveTab('home');
-        setTimeout(() => {
-          document.getElementById('events-gallery')?.scrollIntoView({ behavior: 'smooth' });
-        }, 100);
-      }
-    }}
-    className="w-full py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-wider bg-zinc-900 border border-zinc-700 text-white hover:bg-amber-500 hover:text-black hover:border-amber-500 transition-all flex items-center justify-center gap-2 group/btn"
-  >
-    <span>View Events &amp; Calendar</span>
-    <svg className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-    </svg>
-  </button>
+  <Link
+  to="/awards?tab=events"
+  className="w-full py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-wider bg-zinc-900 border border-zinc-700 text-white hover:bg-amber-500 hover:text-black hover:border-amber-500 transition-all flex items-center justify-center gap-2 group/btn"
+>
+  <span>View Events &amp; Calendar</span>
+  <svg className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+  </svg>
+</Link>
 </div>
 
       {/* CARD 3: SPREAD THE WORD */}

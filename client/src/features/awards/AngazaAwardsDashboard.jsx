@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import bgImage from "../../assets/background.png";
 
@@ -62,6 +63,18 @@ export default function AngazaAwardsDashboard() {
   const [nomineeCategory, setNomineeCategory] = useState('');
   const [submittedNomination, setSubmittedNomination] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+
+  const location = useLocation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('tab') === 'events') {
+      setActiveTab('events');
+      setTimeout(() => {
+        document.getElementById('events-tab-section')?.scrollIntoView({ behavior: 'smooth' });
+      }, 150);
+    }
+  }, [location.search]);
 
   useEffect(() => {
     const handleScroll = () => {
