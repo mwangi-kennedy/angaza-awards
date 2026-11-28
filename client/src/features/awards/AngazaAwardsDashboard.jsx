@@ -229,6 +229,7 @@ const categories = [
     },
     {
       date: "JAN 28, 2027",
+      dateISO: "2027-01-28T18:00:00",
       title: "The 2026 Angaza Grand Gala Dinner & Awards Presentation",
       location: "Grand Ballroom, Nairobi",
       desc: "The annual celebration crowning category winners, industry pioneers, and corporate benchmark leaders."
@@ -259,6 +260,110 @@ const [openFaqIndex, setOpenFaqIndex] = useState(0);
 const toggleFaq = (index) => {
   setOpenFaqIndex(openFaqIndex === index ? null : index);
 };
+
+  // --- GUEST PASS RESERVATION ---
+  const [isReserveModalOpen, setIsReserveModalOpen] = useState(false);
+  const [reserveEvent, setReserveEvent] = useState(null);
+  const [reserveForm, setReserveForm] = useState({ name: '', email: '', phone: '', guests: '1' });
+  const [reserveSubmitting, setReserveSubmitting] = useState(false);
+  const [reserveSubmitted, setReserveSubmitted] = useState(false);
+  const [reserveError, setReserveError] = useState('');
+
+  const openReserveModal = (evt) => {
+    setReserveEvent(evt);
+    setReserveSubmitted(false);
+    setReserveError('');
+    setReserveForm({ name: '', email: '', phone: '', guests: '1' });
+    setIsReserveModalOpen(true);
+  };
+
+  const handleReserveSubmit = async (e) => {
+    e.preventDefault();
+    if (!reserveForm.name || !reserveForm.email) {
+      setReserveError('Please provide your name and email.');
+      return;
+    }
+    setReserveSubmitting(true);
+    setReserveError('');
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: import.meta.env.VITE_ACCESS_KEY,
+          subject: `Guest Pass Reservation — ${reserveEvent?.title || 'Angaza Awards Event'}`,
+          from_name: reserveForm.name,
+          name: reserveForm.name,
+          email: reserveForm.email,
+          phone: reserveForm.phone || 'Not provided',
+          guests: reserveForm.guests,
+          event: reserveEvent?.title,
+          event_date: reserveEvent?.date,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setReserveSubmitted(true);
+      } else {
+        setReserveError('Something went wrong submitting your reservation. Please try again or email us directly.');
+      }
+    } catch (err) {
+      setReserveError('Could not send right now. Please try again or email us directly.');
+    } finally {
+      setReserveSubmitting(false);
+    }
+  };
+
+  // --- CALENDAR HELPERS ---
+  const toICSDate = (iso) => {
+    const d = new Date(iso);
+    return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  };
+
+  const downloadICS = (evt) => {
+    if (!evt?.dateISO) return;
+    const start = new Date(evt.dateISO);
+    const end = new Date(start.getTime() + 3 * 60 * 60 * 1000); // default 3hr duration
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Angaza Awards//Event//EN',
+      'BEGIN:VEVENT',
+      `UID:${Date.now()}@angazaawards.com`,
+      `DTSTAMP:${toICSDate(new Date().toISOString())}`,
+      `DTSTART:${toICSDate(start.toISOString())}`,
+      `DTEND:${toICSDate(end.toISOString())}`,
+      `SUMMARY:${evt.title}`,
+      `LOCATION:${evt.location}`,
+      `DESCRIPTION:${evt.desc || ''}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${evt.title.replace(/[^a-z0-9]+/gi, '-')}.ics`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const getGoogleCalendarLink = (evt) => {
+    if (!evt?.dateISO) return '#';
+    const start = new Date(evt.dateISO);
+    const end = new Date(start.getTime() + 3 * 60 * 60 * 1000);
+    const fmt = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const params = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: evt.title,
+      dates: `${fmt(start)}/${fmt(end)}`,
+      location: evt.location,
+      details: evt.desc || '',
+    });
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  };
 
   return (
     <div className="min-h-screen bg-[#060606] text-gray-100 font-sans antialiased selection:bg-[#D4AF37] selection:text-black overflow-x-hidden">
@@ -659,12 +764,14 @@ const toggleFaq = (index) => {
                           <div className="space-y-8 animate-fade-in">
                             <div className="border-b border-gray-800 pb-4">
                               <h1 className="text-3xl sm:text-5xl font-serif font-black text-white tracking-tight">
-                                2026-2027 <span className="text-[#D4AF37]">Calendar</span>
+                                The Grand <span className="text-[#D4AF37]">Gala</span>
                               </h1>
                             </div>
                             <div className="space-y-4">
-                              <p className="text-gray-300 text-sm mb-6">Key dates for nominations, judging panels, and gala ceremonies.</p>
-                              {upcomingEvents.map((evt, idx) => (
+                              <p className="text-gray-300 text-sm mb-6">Official date and venue for the 2026/2027 Angaza Awards ceremony.</p>
+                              {upcomingEvents
+                                .filter((evt) => evt.title.toLowerCase().includes('gala dinner'))
+                                .map((evt, idx) => (
                                 <div key={idx} className="flex flex-col sm:flex-row gap-4 p-5 bg-black/50 border border-gray-800 rounded-lg">
                                   <div className="sm:w-32 shrink-0">
                                     <span className="text-xs font-mono font-bold text-[#D4AF37] block">{evt.date}</span>
@@ -915,49 +1022,35 @@ const toggleFaq = (index) => {
       <div className="lg:col-span-7 space-y-6">
         <div className="flex items-center justify-between border-b border-gray-800 pb-3">
           <h3 className="text-xs font-mono uppercase tracking-widest text-white font-bold">
-            Recent Editions & Announcements
+            What You'll Receive
           </h3>
-          <button className="text-[10px] font-mono text-[#D4AF37] hover:underline uppercase tracking-wider">
-            Archive Search
-          </button>
         </div>
 
         {/* DISPATCH LIST */}
         <div className="space-y-4">
           {[
             {
-              edition: "Issue #014",
-              date: "August 2026",
-              title: "Judicial Vetting Framework & Entry Extension Guidelines",
-              summary: "A deep dive into this year's brand governance scoring system and key criteria for competitive entries.",
-              tag: "Vetting"
+              title: "Nomination & Vetting Updates",
+              summary: "Timely notice of entry windows, criteria changes, and extension deadlines across all award tracks.",
+              tag: "Process"
             },
             {
-              edition: "Issue #013",
-              date: "July 2026",
-              title: "Angaza Gala Keynote Speaker & Venue Unveiling",
-              summary: "Announcing our host location, VIP seating arrangements, and early bird table reservations.",
+              title: "Gala Date, Venue & Ticketing",
+              summary: "Be the first to know once the official gala date and venue are confirmed, plus early guest pass access.",
               tag: "Gala Event"
             },
             {
-              edition: "Issue #012",
-              date: "June 2026",
-              title: "Spotlight: Lessons from Last Year's Brand Quality Winners",
-              summary: "Interviews with corporate leaders on how regional recognition accelerated market expansion.",
-              tag: "Leadership"
+              title: "Winner Announcements & Recognition",
+              summary: "Official results and brand recognition updates as soon as the judging panel confirms category winners.",
+              tag: "Results"
             }
-          ].map((issue) => (
+          ].map((issue, idx) => (
             <div 
-              key={issue.edition}
+              key={idx}
               className="bg-[#111112] border border-gray-800/80 hover:border-[#D4AF37]/50 p-5 rounded-xl transition-all duration-300 hover:-translate-y-0.5 group flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono text-[#D4AF37] font-bold">{issue.edition}</span>
-                    <span className="text-gray-600 text-xs">•</span>
-                    <span className="text-[10px] font-mono text-gray-500">{issue.date}</span>
-                  </div>
                   <span className="px-2 py-0.5 bg-black border border-gray-800 text-gray-400 text-[9px] font-mono uppercase rounded">
                     {issue.tag}
                   </span>
@@ -967,31 +1060,12 @@ const toggleFaq = (index) => {
                   {issue.title}
                 </h4>
 
-                <p className="text-xs text-gray-400 mt-2 line-clamp-2 font-light leading-relaxed">
+                <p className="text-xs text-gray-400 mt-2 font-light leading-relaxed">
                   {issue.summary}
                 </p>
               </div>
-
-              <div className="mt-4 pt-3 border-t border-gray-800/60 flex items-center justify-between text-[10px] font-mono text-[#D4AF37]">
-                <span className="group-hover:underline">Read Full Issue</span>
-                <span className="group-hover:translate-x-1 transition-transform">→</span>
-              </div>
             </div>
           ))}
-        </div>
-
-        {/* SOCIAL PROOF FOOTER */}
-        <div className="bg-[#111112] border border-gray-800/80 p-4 rounded-xl flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex -space-x-2">
-              <div className="w-7 h-7 rounded-full bg-[#D4AF37] text-black text-[9px] font-mono font-bold flex items-center justify-center border border-black">CEO</div>
-              <div className="w-7 h-7 rounded-full bg-gray-800 text-white text-[9px] font-mono font-bold flex items-center justify-center border border-black">PR</div>
-              <div className="w-7 h-7 rounded-full bg-black text-[#D4AF37] text-[9px] font-mono font-bold flex items-center justify-center border border-gray-700">HQ</div>
-            </div>
-            <p className="text-xs text-gray-400 font-light">
-              Joined by <span className="text-white font-bold">1,200+</span> industry leaders & executives.
-            </p>
-          </div>
         </div>
 
       </div>
@@ -1062,11 +1136,11 @@ const toggleFaq = (index) => {
 
                 {/* EVENTS TAB */}
                 {activeTab === 'events' && (
-                  <div className="space-y-6">
+                  <div id="events-tab-section" className="space-y-6">
                     <div className="border-b border-gray-800 pb-4 flex items-center justify-between">
                       <div>
-                        <h3 className="text-xl font-bold font-serif text-white uppercase tracking-wider">Official Events Calendar</h3>
-                        <p className="text-xs text-gray-400 mt-1">Summit gatherings, red carpet galas, and key networking dates.</p>
+                        <h3 className="text-xl font-bold font-serif text-white uppercase tracking-wider">The Angaza Grand Gala</h3>
+                        <p className="text-xs text-gray-400 mt-1">Everything you need to know about the annual awards gala.</p>
                       </div>
                       <span className="hidden sm:inline-block px-3 py-1 bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-xs font-mono uppercase rounded-full">
                         2026/2027 Season
@@ -1074,8 +1148,10 @@ const toggleFaq = (index) => {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
-                      {upcomingEvents.map((evt, idx) => (
-                        <div key={idx} className="bg-black/60 border border-gray-800 hover:border-[#D4AF37]/50 p-6 rounded-xl transition-all duration-300 flex flex-col justify-between group">
+                      {upcomingEvents
+                        .filter((evt) => evt.title.toLowerCase().includes('gala dinner'))
+                        .map((evt, idx) => (
+                        <div key={idx} className="bg-black/60 border border-gray-800 hover:border-[#D4AF37]/50 p-6 rounded-xl transition-all duration-300 flex flex-col justify-between group md:col-span-3 md:max-w-xl md:mx-auto">
                           <div>
                             <span className="text-xs font-mono font-bold text-[#D4AF37] bg-[#D4AF37]/10 px-2.5 py-1 rounded inline-block mb-3 border border-[#D4AF37]/20">
                               {evt.date}
@@ -1090,12 +1166,24 @@ const toggleFaq = (index) => {
                               {evt.desc}
                             </p>
                           </div>
-                          <button 
-                            onClick={() => setActiveTab('polls')}
-                            className="mt-6 w-full py-2.5 bg-zinc-900 group-hover:bg-[#D4AF37] text-gray-300 group-hover:text-black font-mono font-bold text-[10px] uppercase tracking-widest rounded transition-all border border-gray-800 group-hover:border-transparent"
-                          >
-                            Reserve Guest Pass &rarr;
-                          </button>
+                          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button
+                              onClick={() => openReserveModal(evt)}
+                              className="py-2.5 bg-zinc-900 group-hover:bg-[#D4AF37] text-gray-300 group-hover:text-black font-mono font-bold text-[10px] uppercase tracking-widest rounded transition-all border border-gray-800 group-hover:border-transparent"
+                            >
+                              Reserve Guest Pass &rarr;
+                            </button>
+                            <button
+                              onClick={() => downloadICS(evt)}
+                              disabled={!evt.dateISO}
+                              className="py-2.5 bg-transparent text-[#D4AF37] font-mono font-bold text-[10px] uppercase tracking-widest rounded transition-all border border-[#D4AF37]/40 hover:bg-[#D4AF37]/10 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                            >
+                              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                              </svg>
+                              Add to Calendar
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1385,6 +1473,140 @@ const toggleFaq = (index) => {
 
         </div>
       </footer>
+
+      {/* GUEST PASS RESERVATION MODAL */}
+      {isReserveModalOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          onClick={() => setIsReserveModalOpen(false)}
+        >
+          <div
+            className="bg-[#0c0c0d] border border-[#D4AF37]/30 rounded-2xl max-w-md w-full p-7 relative shadow-2xl shadow-[#D4AF37]/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setIsReserveModalOpen(false)}
+              className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
+              aria-label="Close"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
+            {!reserveSubmitted ? (
+              <>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[#D4AF37]">Guest Pass Reservation</span>
+                <h3 className="text-xl font-serif font-bold text-white mt-1 uppercase tracking-wide">{reserveEvent?.title}</h3>
+                <p className="text-xs text-gray-400 mt-2 flex items-center gap-1">
+                  📍 {reserveEvent?.location} &nbsp;·&nbsp; {reserveEvent?.date}
+                </p>
+
+                <form onSubmit={handleReserveSubmit} className="mt-6 space-y-4">
+                  <div>
+                    <label className="text-[10px] font-mono uppercase tracking-widest text-gray-500">Full Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={reserveForm.name}
+                      onChange={(e) => setReserveForm({ ...reserveForm, name: e.target.value })}
+                      className="w-full mt-1.5 bg-black border border-gray-800 focus:border-[#D4AF37] rounded-lg px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
+                      placeholder="Jane Doe"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-mono uppercase tracking-widest text-gray-500">Email *</label>
+                    <input
+                      type="email"
+                      required
+                      value={reserveForm.email}
+                      onChange={(e) => setReserveForm({ ...reserveForm, email: e.target.value })}
+                      className="w-full mt-1.5 bg-black border border-gray-800 focus:border-[#D4AF37] rounded-lg px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
+                      placeholder="jane@email.com"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-mono uppercase tracking-widest text-gray-500">Phone</label>
+                      <input
+                        type="tel"
+                        value={reserveForm.phone}
+                        onChange={(e) => setReserveForm({ ...reserveForm, phone: e.target.value })}
+                        className="w-full mt-1.5 bg-black border border-gray-800 focus:border-[#D4AF37] rounded-lg px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
+                        placeholder="+254 7xx xxx xxx"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-mono uppercase tracking-widest text-gray-500">Guests</label>
+                      <select
+                        value={reserveForm.guests}
+                        onChange={(e) => setReserveForm({ ...reserveForm, guests: e.target.value })}
+                        className="w-full mt-1.5 bg-black border border-gray-800 focus:border-[#D4AF37] rounded-lg px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
+                      >
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <option key={n} value={n}>{n}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {reserveError && (
+                    <p className="text-xs text-red-400">{reserveError}</p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={reserveSubmitting}
+                    className="w-full py-3 bg-[#D4AF37] hover:bg-[#e6c75a] text-black font-mono font-bold text-xs uppercase tracking-widest rounded-lg transition-all disabled:opacity-50"
+                  >
+                    {reserveSubmitting ? 'Submitting…' : 'Confirm Reservation'}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <div className="text-center py-4">
+                <div className="w-14 h-14 mx-auto rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center mb-4">
+                  <svg className="w-7 h-7 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-serif font-bold text-white uppercase tracking-wide">Reservation Confirmed</h3>
+                <p className="text-xs text-gray-400 mt-2 max-w-xs mx-auto">
+                  Thank you, {reserveForm.name.split(' ')[0]}. Your guest pass request for {reserveEvent?.title} has
+                  been received. A confirmation will be sent to {reserveForm.email}.
+                </p>
+
+                <div className="mt-6 space-y-2">
+                  <p className="text-[10px] font-mono uppercase tracking-widest text-gray-500">Don't miss it — add to your calendar</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={getGoogleCalendarLink(reserveEvent)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2.5 bg-zinc-900 hover:bg-[#D4AF37] text-gray-300 hover:text-black font-mono font-bold text-[10px] uppercase tracking-widest rounded transition-all border border-gray-800 hover:border-transparent flex items-center justify-center"
+                    >
+                      Google Calendar
+                    </a>
+                    <button
+                      onClick={() => downloadICS(reserveEvent)}
+                      className="py-2.5 bg-transparent text-[#D4AF37] font-mono font-bold text-[10px] uppercase tracking-widest rounded transition-all border border-[#D4AF37]/40 hover:bg-[#D4AF37]/10"
+                    >
+                      Apple / Outlook (.ics)
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setIsReserveModalOpen(false)}
+                  className="mt-6 text-xs text-gray-500 hover:text-white underline transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
     </div>
   );

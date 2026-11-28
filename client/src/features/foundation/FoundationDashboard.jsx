@@ -81,9 +81,10 @@ const coreValues = [
 ];
 
 const NEXT_EVENT = {
-  name: 'Angaza Hope Foundation Charity Event',
-  dateISO: '2026-08-29T09:00:00',
-  location: 'Zimmerman, Carwash 44',
+  name: 'Angaza Hope Foundation Annual Gala',
+  dateISO: null,
+  dateConfirmed: false,
+  location: 'Venue to be announced',
 };
 
 const pastEvents = [
@@ -250,7 +251,7 @@ export default function FoundationDashboard() {
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [contactError, setContactError] = useState('');
 
-  const [countdown, setCountdown] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: false });
+  const [countdown, setCountdown] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: false, isTBA: !NEXT_EVENT.dateConfirmed || !NEXT_EVENT.dateISO });
     const [copiedField, setCopiedField] = useState('');
 
     const handleCopy = (value, field) => {
@@ -260,11 +261,15 @@ export default function FoundationDashboard() {
     };
     
   useEffect(() => {
+    if (!NEXT_EVENT.dateConfirmed || !NEXT_EVENT.dateISO) {
+      setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: false, isTBA: true });
+      return;
+    }
     const target = new Date(NEXT_EVENT.dateISO).getTime();
     const tick = () => {
       const diff = target - Date.now();
       if (diff <= 0) {
-        setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true });
+        setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true, isTBA: false });
         return;
       }
       setCountdown({
@@ -273,12 +278,25 @@ export default function FoundationDashboard() {
         minutes: Math.floor((diff / (1000 * 60)) % 60),
         seconds: Math.floor((diff / 1000) % 60),
         isPast: false,
+        isTBA: false,
       });
     };
     tick();
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  const goToEventsSection = () => {
+    const scrollToGallery = () => {
+      document.getElementById('events-gallery')?.scrollIntoView({ behavior: 'smooth' });
+    };
+    if (activeTab !== 'home') {
+      setActiveTab('home');
+      setTimeout(scrollToGallery, 150);
+    } else {
+      scrollToGallery();
+    }
+  };
 
 
   const WEB3FORMS_ACCESS_KEY = import.meta.env.VITE_ACCESS_KEY;
@@ -360,7 +378,37 @@ const handleContactSubmit = async (e) => {
     <div className="w-full min-h-screen bg-[#0B0B0C] text-white font-sans overflow-x-hidden">
 
       {/* ANNOUNCEMENT BAR */}
-{countdown.isPast ? (
+{countdown.isTBA ? (
+  <button
+    type="button"
+    onClick={goToEventsSection}
+    className="w-full text-black text-[11px] sm:text-xs font-mono uppercase tracking-widest text-center py-3 px-4 relative z-50 shadow-lg border-b-2 border-black/20 cursor-pointer hover:brightness-105 transition-all overflow-hidden"
+    style={{
+      backgroundImage: `linear-gradient(90deg, ${ORANGE}, ${YELLOW}, ${ORANGE})`,
+      backgroundSize: '200% 100%',
+      animation: 'shimmer-bar 4s linear infinite',
+    }}
+  >
+    <style>{`
+      @keyframes shimmer-bar {
+        0% { background-position: 0% 50%; }
+        100% { background-position: 200% 50%; }
+      }
+      @keyframes pulse-dot {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0.35); }
+        50% { box-shadow: 0 0 0 5px rgba(0,0,0,0); }
+      }
+    `}</style>
+    <span className="relative z-10 inline-flex items-center gap-1.5 bg-black text-white text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full font-sans shadow-md mr-2">
+      <span className="w-1.5 h-1.5 rounded-full bg-white animate-[pulse-dot_1.6s_ease-in-out_infinite]" />
+      Save the Date
+    </span>
+    <span className="relative z-10 font-bold">
+      {NEXT_EVENT.name} &mdash; Date to be announced.{' '}
+      <span className="underline underline-offset-2">See Event Details &rarr;</span>
+    </span>
+  </button>
+) : countdown.isPast ? (
   <div
     className="w-full text-black text-[11px] sm:text-xs font-mono uppercase tracking-widest text-center py-2.5 px-4 relative z-50 shadow-md border-b border-black/10"
     style={{ backgroundColor: ORANGE }}
@@ -684,13 +732,76 @@ const handleContactSubmit = async (e) => {
             <div
               className="rounded-3xl p-8 sm:p-10 mb-10"
               style={{
-                background: NEXT_EVENT && !countdown.isPast
+                background: countdown.isTBA || (NEXT_EVENT && !countdown.isPast)
                   ? `linear-gradient(120deg, ${ORANGE}1f, transparent)`
                   : `linear-gradient(120deg, rgba(255,255,255,0.03), transparent)`,
-                border: `1px solid ${NEXT_EVENT && !countdown.isPast ? `${ORANGE}33` : 'rgba(255,255,255,0.08)'}`,
+                border: `1px solid ${countdown.isTBA || (NEXT_EVENT && !countdown.isPast) ? `${ORANGE}33` : 'rgba(255,255,255,0.08)'}`,
               }}
             >
-              {NEXT_EVENT && !countdown.isPast ? (
+              {countdown.isTBA ? (
+                /* --- STATE 0: GALA PLANNED, DATE NOT YET CONFIRMED --- */
+                <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 overflow-hidden">
+                  {/* FLOATING BALLOONS */}
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                    {[
+                      { left: '4%', size: 34, color: ORANGE, delay: '0s', duration: '6s' },
+                      { left: '14%', size: 22, color: YELLOW, delay: '1.2s', duration: '7.5s' },
+                      { left: '85%', size: 30, color: ORANGE_LIGHT, delay: '0.6s', duration: '6.8s' },
+                      { left: '93%', size: 20, color: YELLOW, delay: '2s', duration: '8s' },
+                      { left: '48%', size: 18, color: ORANGE_LIGHT, delay: '1.6s', duration: '7s' },
+                    ].map((b, i) => (
+                      <span
+                        key={i}
+                        className="absolute bottom-0 rounded-full shadow-lg animate-[float-balloon_7s_ease-in-out_infinite]"
+                        style={{
+                          left: b.left,
+                          width: b.size,
+                          height: b.size * 1.2,
+                          backgroundColor: b.color,
+                          opacity: 0.55,
+                          animationDelay: b.delay,
+                          animationDuration: b.duration,
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <style>{`
+                    @keyframes float-balloon {
+                      0% { transform: translateY(0) rotate(-3deg); opacity: 0; }
+                      10% { opacity: 0.55; }
+                      50% { transform: translateY(-140px) rotate(3deg); }
+                      90% { opacity: 0.4; }
+                      100% { transform: translateY(-260px) rotate(-3deg); opacity: 0; }
+                    }
+                  `}</style>
+                  <div className="relative z-10">
+                    <span
+                      className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 rounded-md"
+                      style={{ backgroundColor: `${ORANGE}22`, color: ORANGE_LIGHT }}
+                    >
+                      🎉 Coming Soon
+                    </span>
+                    <h3 className="font-serif text-2xl font-bold mt-3">{NEXT_EVENT.name}</h3>
+                    <p className="text-sm text-gray-400 mt-1 max-w-xl">
+                      We're putting the finishing touches on our next gala, a night of celebration honoring the
+                      foundation's impact, donors, and partners. The official date and venue will be announced
+                      here and across our social channels soon, so check back or follow us to be the first to know.
+                    </p>
+                    <p className="text-xs text-gray-500 mt-2 font-mono uppercase tracking-wider">
+                      🎈 {NEXT_EVENT.location}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-3 relative z-20 shrink-0">
+                    <Link
+                      to="/awards?tab=events"
+                      className="px-5 py-3 rounded-xl text-black text-xs font-bold uppercase tracking-wider hover:scale-[1.05] transition-transform shadow-lg"
+                      style={{ backgroundColor: ORANGE }}
+                    >
+                      More Gala Details
+                    </Link>
+                  </div>
+                </div>
+              ) : NEXT_EVENT && !countdown.isPast ? (
                 /* --- STATE 1: ACTIVE UPCOMING EVENT WITH COUNTDOWN --- */
                 <div>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
