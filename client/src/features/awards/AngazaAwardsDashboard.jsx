@@ -62,6 +62,11 @@ export default function AngazaAwardsDashboard() {
   const [nomineeName, setNomineeName] = useState('');
   const [nomineeCategory, setNomineeCategory] = useState('');
   const [submittedNomination, setSubmittedNomination] = useState(false);
+  const [submitterName, setSubmitterName] = useState('');
+  const [submitterEmail, setSubmitterEmail] = useState('');
+  const [justification, setJustification] = useState('');
+  const [isSubmittingNomination, setIsSubmittingNomination] = useState(false);
+  const [nominationError, setNominationError] = useState('');
   const [isScrolled, setIsScrolled] = useState(false);
 
   const location = useLocation();
@@ -236,13 +241,50 @@ const categories = [
     }
   ];
 
-  const handleSubmitNomination = (e) => {
+  const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
+
+  const handleSubmitNomination = async (e) => {
     e.preventDefault();
-    if (nomineeName && nomineeCategory) {
+    setNominationError('');
+
+    if (!nomineeName || !nomineeCategory || !submitterName || !submitterEmail) {
+      setNominationError('Please fill in all required fields.');
+      return;
+    }
+
+    setIsSubmittingNomination(true);
+    try {
+      const res = await fetch(`${API_BASE}/nominations`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nomineeName,
+          category: nomineeCategory,
+          submitterName,
+          submitterEmail,
+          justification,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        const message =
+          data?.errors?.[0]?.message || data?.message || 'Could not submit nomination. Please try again.';
+        setNominationError(message);
+        return;
+      }
+
       setSubmittedNomination(true);
-      setTimeout(() => setSubmittedNomination(false), 4000);
+      setTimeout(() => setSubmittedNomination(false), 5000);
       setNomineeName('');
       setNomineeCategory('');
+      setSubmitterName('');
+      setSubmitterEmail('');
+      setJustification('');
+    } catch (err) {
+      setNominationError('Network error. Please check your connection and try again.');
+    } finally {
+      setIsSubmittingNomination(false);
     }
   };
 
@@ -1304,6 +1346,11 @@ const toggleFaq = (index) => {
                             ✓ Entry captured successfully. Vetting committee notified for verification.
                           </div>
                         )}
+                        {nominationError && (
+                          <div className="bg-red-950/40 border border-red-500/30 text-red-400 p-3 rounded-lg text-xs font-medium">
+                            {nominationError}
+                          </div>
+                        )}
                         <div>
                           <label className="block text-xs uppercase tracking-wider font-bold text-gray-400 mb-2">Company / Leader Name</label>
                           <input 
@@ -1331,11 +1378,49 @@ const toggleFaq = (index) => {
                             ))}
                           </select>
                         </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs uppercase tracking-wider font-bold text-gray-400 mb-2">Your Name</label>
+                            <input
+                              type="text"
+                              value={submitterName}
+                              onChange={(e) => setSubmitterName(e.target.value)}
+                              placeholder="Jane Doe"
+                              className="w-full bg-[#111] border border-gray-800 rounded-lg p-3 text-sm focus:outline-none focus:border-[#D4AF37] text-white transition-colors"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs uppercase tracking-wider font-bold text-gray-400 mb-2">Your Email</label>
+                            <input
+                              type="email"
+                              value={submitterEmail}
+                              onChange={(e) => setSubmitterEmail(e.target.value)}
+                              placeholder="jane@email.com"
+                              className="w-full bg-[#111] border border-gray-800 rounded-lg p-3 text-sm focus:outline-none focus:border-[#D4AF37] text-white transition-colors"
+                              required
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs uppercase tracking-wider font-bold text-gray-400 mb-2">
+                            Justification <span className="text-gray-600 font-normal">(optional)</span>
+                          </label>
+                          <textarea
+                            value={justification}
+                            onChange={(e) => setJustification(e.target.value)}
+                            placeholder="Briefly explain why this nominee deserves recognition..."
+                            rows={3}
+                            maxLength={1000}
+                            className="w-full bg-[#111] border border-gray-800 rounded-lg p-3 text-sm focus:outline-none focus:border-[#D4AF37] text-white transition-colors resize-none"
+                          />
+                        </div>
                         <button 
                           type="submit"
-                          className="w-full bg-[#D4AF37] hover:bg-[#b8962f] text-black text-xs font-bold uppercase tracking-widest py-3.5 rounded-lg font-mono transition-all shadow-lg hover:scale-[1.01] active:scale-[0.99]"
+                          disabled={isSubmittingNomination}
+                          className="w-full bg-[#D4AF37] hover:bg-[#b8962f] text-black text-xs font-bold uppercase tracking-widest py-3.5 rounded-lg font-mono transition-all shadow-lg hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                         >
-                          Submit Formal Nomination &rarr;
+                          {isSubmittingNomination ? 'Submitting…' : <>Submit Formal Nomination &rarr;</>}
                         </button>
                       </form>
 

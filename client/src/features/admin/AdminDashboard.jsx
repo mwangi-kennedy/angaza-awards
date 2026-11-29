@@ -1,0 +1,410 @@
+import React, { useState, useEffect, useCallback } from 'react';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
+const GOLD = '#D4AF37';
+
+// --- Simple CSV export with an Angaza Awards letterhead ---
+function exportNominationsToCSV(nominations) {
+  const headers = ['Nominee Name', 'Category', 'Submitted By', 'Email', 'Status', 'Submitted On'];
+  const rows = nominations.map((n) => [
+    n.nomineeName,
+    n.category,
+    n.submitterName,
+    n.submitterEmail,
+    n.status,
+    new Date(n.createdAt).toLocaleDateString('en-KE', { year: 'numeric', month: 'short', day: 'numeric' }),
+  ]);
+
+  const letterhead = [
+    ['ANGAZA AWARDS'],
+    ['Official Nominations Export'],
+    [`Generated: ${new Date().toLocaleString('en-KE')}`],
+    [`Total Records: ${nominations.length}`],
+    [],
+  ];
+
+  const escape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+  const csvLines = [
+    ...letterhead.map((row) => row.map(escape).join(',')),
+    headers.map(escape).join(','),
+    ...rows.map((row) => row.map(escape).join(',')),
+  ];
+
+  const blob = new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `angaza-awards-nominations-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+function LoginScreen({ onLoginSuccess }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setError(data?.message || 'Invalid email or password.');
+        return;
+      }
+
+      const token = data.data?.token || data.token;
+      const user = data.data?.user || data.user;
+
+      if (!token || user?.role !== 'admin') {
+        setError('This account does not have admin access.');
+        return;
+      }
+
+      localStorage.setItem('angaza_admin_token', token);
+      onLoginSuccess(token);
+    } catch (err) {
+      setError('Network error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#060606] flex items-center justify-center p-4">
+      <div className="w-full max-w-sm bg-[#111112] border border-gray-800 rounded-2xl p-8">
+        <div className="text-center mb-8">
+          <span className="block font-serif font-black text-xl text-white uppercase tracking-wider">
+            ANGAZA <span style={{ color: GOLD }}>ADMIN</span>
+          </span>
+          <span className="block text-[10px] text-gray-500 font-mono uppercase tracking-widest mt-1">
+            Secure Governance Access
+          </span>
+        </div>
+
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="block text-[10px] uppercase tracking-widest font-bold text-gray-400 mb-2">Email</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-black border border-gray-800 rounded-lg p-3 text-sm text-white focus:outline-none focus:border-[#D4AF37] transition-colors"
+              placeholder="admin@angazaawards.com"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] uppercase tracking-widest font-bold text-gray-400 mb-2">Password</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full bg-black border border-gray-800 rounded-lg p-3 text-sm text-white focus:outline-none focus:border-[#D4AF37] transition-colors"
+              placeholder="••••••••"
+            />
+          </div>
+          {error && <p className="text-xs text-red-400">{error}</p>}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 rounded-lg text-black text-xs font-bold uppercase tracking-widest font-mono transition-all disabled:opacity-50"
+            style={{ backgroundColor: GOLD }}
+          >
+            {loading ? 'Signing in…' : 'Sign In'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function StatusBadge({ status }) {
+  const styles = {
+    pending: 'bg-gray-800 text-gray-300 border-gray-700',
+    under_review: 'bg-blue-950/50 text-blue-400 border-blue-500/30',
+    approved: 'bg-emerald-950/50 text-emerald-400 border-emerald-500/30',
+    rejected: 'bg-red-950/50 text-red-400 border-red-500/30',
+  };
+  return (
+    <span className={`text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-full border ${styles[status] || styles.pending}`}>
+      {status.replace('_', ' ')}
+    </span>
+  );
+}
+
+function NominationsPanel({ token }) {
+  const [nominations, setNominations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [updatingId, setUpdatingId] = useState(null);
+
+  const fetchNominations = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams();
+      if (statusFilter) params.set('status', statusFilter);
+      const res = await fetch(`${API_BASE}/nominations?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError(data?.message || 'Could not load nominations.');
+        return;
+      }
+      setNominations(data.data || []);
+    } catch (err) {
+      setError('Network error loading nominations.');
+    } finally {
+      setLoading(false);
+    }
+  }, [token, statusFilter]);
+
+  useEffect(() => {
+    fetchNominations();
+  }, [fetchNominations]);
+
+  const updateStatus = async (id, status) => {
+    setUpdatingId(id);
+    try {
+      const res = await fetch(`${API_BASE}/nominations/${id}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setNominations((prev) => prev.map((n) => (n._id === id ? data.data : n)));
+      }
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          {['', 'pending', 'under_review', 'approved', 'rejected'].map((s) => (
+            <button
+              key={s || 'all'}
+              onClick={() => setStatusFilter(s)}
+              className={`text-[10px] font-mono uppercase tracking-wider px-3 py-1.5 rounded-full border transition-colors ${
+                statusFilter === s
+                  ? 'bg-[#D4AF37] text-black border-transparent'
+                  : 'bg-transparent text-gray-400 border-gray-800 hover:border-gray-600'
+              }`}
+            >
+              {s ? s.replace('_', ' ') : 'All'}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={() => exportNominationsToCSV(nominations)}
+          disabled={nominations.length === 0}
+          className="text-[10px] font-mono uppercase tracking-wider px-4 py-2 rounded-lg border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-colors disabled:opacity-40"
+        >
+          ⭳ Export CSV (Letterhead)
+        </button>
+      </div>
+
+      {error && <p className="text-xs text-red-400">{error}</p>}
+      {loading ? (
+        <p className="text-xs text-gray-500 font-mono">Loading nominations…</p>
+      ) : nominations.length === 0 ? (
+        <p className="text-xs text-gray-500 font-mono">No nominations found for this filter.</p>
+      ) : (
+        <div className="overflow-x-auto border border-gray-800 rounded-xl">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="bg-black/60 text-gray-400 font-mono uppercase text-[10px] tracking-wider">
+                <th className="text-left p-3">Nominee</th>
+                <th className="text-left p-3">Category</th>
+                <th className="text-left p-3">Submitted By</th>
+                <th className="text-left p-3">Status</th>
+                <th className="text-left p-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {nominations.map((n) => (
+                <tr key={n._id} className="border-t border-gray-800/80 text-gray-300">
+                  <td className="p-3 font-semibold text-white">{n.nomineeName}</td>
+                  <td className="p-3">{n.category}</td>
+                  <td className="p-3">
+                    <div>{n.submitterName}</div>
+                    <div className="text-gray-500">{n.submitterEmail}</div>
+                  </td>
+                  <td className="p-3"><StatusBadge status={n.status} /></td>
+                  <td className="p-3">
+                    <div className="flex gap-1.5">
+                      <button
+                        disabled={updatingId === n._id}
+                        onClick={() => updateStatus(n._id, 'approved')}
+                        className="px-2.5 py-1 rounded bg-emerald-950/40 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-900/40 disabled:opacity-40 text-[10px] font-mono uppercase"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        disabled={updatingId === n._id}
+                        onClick={() => updateStatus(n._id, 'rejected')}
+                        className="px-2.5 py-1 rounded bg-red-950/40 text-red-400 border border-red-500/30 hover:bg-red-900/40 disabled:opacity-40 text-[10px] font-mono uppercase"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VotingPanel({ token }) {
+  const [tally, setTally] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const fetchTally = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch(`${API_BASE}/votes/tally`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError(data?.message || 'Could not load voting tally.');
+        return;
+      }
+      setTally(data.data || []);
+    } catch (err) {
+      setError('Network error loading voting data.');
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    fetchTally();
+    const interval = setInterval(fetchTally, 30000); // refresh every 30s
+    return () => clearInterval(interval);
+  }, [fetchTally]);
+
+  if (loading) return <p className="text-xs text-gray-500 font-mono">Loading voting data…</p>;
+  if (error) return <p className="text-xs text-red-400">{error}</p>;
+  if (tally.length === 0) return <p className="text-xs text-gray-500 font-mono">No confirmed votes yet.</p>;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-mono text-gray-500 uppercase tracking-wider">Live tally · refreshes every 30s</span>
+        <button
+          onClick={fetchTally}
+          className="text-[10px] font-mono uppercase tracking-wider px-3 py-1.5 rounded-lg border border-gray-800 text-gray-400 hover:border-gray-600 transition-colors"
+        >
+          Refresh Now
+        </button>
+      </div>
+      {tally.map((cat) => {
+        const maxVotes = Math.max(...cat.nominees.map((n) => n.votes), 1);
+        return (
+          <div key={cat.category} className="bg-black/40 border border-gray-800 rounded-xl p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h4 className="text-sm font-bold text-white uppercase font-serif">{cat.category}</h4>
+              <span className="text-[10px] font-mono text-[#D4AF37]">{cat.totalVotes} total votes</span>
+            </div>
+            <div className="space-y-3">
+              {cat.nominees.map((n) => (
+                <div key={n.nomineeName}>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-gray-300">{n.nomineeName}</span>
+                    <span className="text-gray-500 font-mono">{n.votes}</span>
+                  </div>
+                  <div className="h-2 bg-gray-900 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{ width: `${(n.votes / maxVotes) * 100}%`, backgroundColor: GOLD }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function AdminDashboard() {
+  const [token, setToken] = useState(() => localStorage.getItem('angaza_admin_token') || '');
+  const [activeSection, setActiveSection] = useState('nominations');
+
+  const handleLogout = () => {
+    localStorage.removeItem('angaza_admin_token');
+    setToken('');
+  };
+
+  if (!token) {
+    return <LoginScreen onLoginSuccess={setToken} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-[#060606] text-gray-100 font-sans">
+      <header className="border-b border-gray-800 bg-black/60">
+        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+          <span className="font-serif font-black text-lg text-white uppercase tracking-wider">
+            ANGAZA <span style={{ color: GOLD }}>ADMIN</span>
+          </span>
+          <nav className="flex items-center gap-2">
+            {[
+              { id: 'nominations', label: 'Nominations' },
+              { id: 'voting', label: 'Voting Monitor' },
+            ].map((s) => (
+              <button
+                key={s.id}
+                onClick={() => setActiveSection(s.id)}
+                className={`text-xs font-mono uppercase tracking-wider px-4 py-2 rounded-lg transition-colors ${
+                  activeSection === s.id ? 'bg-[#D4AF37] text-black' : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </nav>
+          <button
+            onClick={handleLogout}
+            className="text-xs font-mono uppercase tracking-wider text-gray-500 hover:text-red-400 transition-colors"
+          >
+            Log Out
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-6 py-10">
+        {activeSection === 'nominations' ? <NominationsPanel token={token} /> : <VotingPanel token={token} />}
+      </main>
+    </div>
+  );
+}

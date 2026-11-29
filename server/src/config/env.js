@@ -3,7 +3,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+// override: true makes values in .env win over any stray OS-level
+// environment variable of the same name (e.g. a leftover `setx DATABASE_URL ...`).
+dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
 
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',

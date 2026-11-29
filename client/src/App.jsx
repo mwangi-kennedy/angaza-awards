@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route } from 'react-router-dom';
 import FoundationDashboard from './features/foundation/FoundationDashboard';
 import AngazaAwardsDashboard from './features/awards/AngazaAwardsDashboard';
+import AdminDashboard from './features/admin/AdminDashboard';
 
 export default function App() {
   return (
@@ -12,6 +13,9 @@ export default function App() {
 
         {/* Angaza Awards — child program, nested under the same site */}
         <Route path="/awards" element={<AngazaAwardsDashboard />} />
+
+        {/* Admin — nominations management & voting monitor, login-gated inside the component */}
+        <Route path="/admin" element={<AdminDashboard />} />
 
         {/* Fallback: unknown routes go back to the Foundation home */}
         <Route path="*" element={<FoundationDashboard />} />
