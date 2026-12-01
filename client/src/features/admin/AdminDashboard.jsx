@@ -41,6 +41,102 @@ function exportNominationsToCSV(nominations) {
   URL.revokeObjectURL(url);
 }
 
+// --- Professional PDF export of final voting results, organized by
+// category with Winner / Runner-up / Third Place podium styling.
+// Uses the browser's native print-to-PDF (no extra dependencies) via a
+// dedicated print-only stylesheet, opened in a new window.
+function exportResultsToPDF(tally) {
+  const generatedAt = new Date().toLocaleString('en-KE', {
+    year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+
+  const medalLabel = (rank) => (rank === 0 ? 'WINNER' : rank === 1 ? 'RUNNER-UP' : rank === 2 ? 'THIRD PLACE' : `${rank + 1}TH`);
+  const medalColor = (rank) => (rank === 0 ? '#D4AF37' : rank === 1 ? '#C0C0C0' : rank === 2 ? '#B08D57' : '#6B7280');
+
+  const categoriesHtml = tally.map((cat) => {
+    const sorted = [...cat.nominees].sort((a, b) => b.votes - a.votes);
+    const rowsHtml = sorted.map((n, i) => {
+      const pct = cat.totalVotes > 0 ? ((n.votes / cat.totalVotes) * 100).toFixed(2) : '0.00';
+      return `
+        <div class="result-row ${i === 0 ? 'winner-row' : ''}">
+          <div class="rank-badge" style="background:${medalColor(i)}">${i + 1}</div>
+          <div class="result-main">
+            <div class="result-name">${n.nomineeName}</div>
+            <div class="result-label" style="color:${medalColor(i)}">${medalLabel(i)}</div>
+          </div>
+          <div class="result-stats">
+            <div class="result-pct">${pct}%</div>
+            <div class="result-votes">${n.votes} vote${n.votes === 1 ? '' : 's'}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="category-block">
+        <div class="category-header">
+          <h2>${cat.category}</h2>
+          <span class="category-total">${cat.totalVotes} total vote${cat.totalVotes === 1 ? '' : 's'}</span>
+        </div>
+        ${rowsHtml}
+      </div>`;
+  }).join('');
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <title>Angaza Awards — Official Voting Results</title>
+      <style>
+        @page { margin: 1.4cm; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Georgia', 'Times New Roman', serif; color: #111; margin: 0; padding: 0 0.5cm; }
+        .letterhead { text-align: center; border-bottom: 3px solid #D4AF37; padding-bottom: 16px; margin-bottom: 28px; }
+        .letterhead .brand { font-size: 28px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #111; font-family: Georgia, serif; }
+        .letterhead .brand span { color: #D4AF37; }
+        .letterhead .subtitle { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: #666; margin-top: 4px; font-family: Arial, sans-serif; }
+        .meta-bar { display: flex; justify-content: space-between; font-size: 10px; color: #777; font-family: 'Courier New', monospace; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 24px; }
+        .category-block { margin-bottom: 30px; page-break-inside: avoid; }
+        .category-header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid #222; padding-bottom: 6px; margin-bottom: 10px; }
+        .category-header h2 { font-size: 17px; text-transform: uppercase; letter-spacing: 1px; margin: 0; font-family: Georgia, serif; }
+        .category-total { font-size: 10px; color: #888; font-family: 'Courier New', monospace; text-transform: uppercase; }
+        .result-row { display: flex; align-items: center; gap: 14px; padding: 9px 6px; border-bottom: 1px solid #eee; }
+        .winner-row { background: #FDF8EC; border-radius: 4px; border-bottom: 1px solid #F0E2BC; }
+        .rank-badge { width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: bold; font-size: 12px; display: flex; align-items: center; justify-content: center; font-family: Arial, sans-serif; flex-shrink: 0; }
+        .result-main { flex: 1; }
+        .result-name { font-size: 13px; font-weight: bold; }
+        .result-label { font-size: 9px; letter-spacing: 1.5px; font-family: Arial, sans-serif; font-weight: bold; margin-top: 1px; }
+        .result-stats { text-align: right; font-family: 'Courier New', monospace; }
+        .result-pct { font-size: 15px; font-weight: bold; color: #111; }
+        .result-votes { font-size: 9px; color: #888; }
+        .footer-note { margin-top: 36px; padding-top: 14px; border-top: 1px solid #ddd; font-size: 9px; color: #999; text-align: center; font-family: Arial, sans-serif; }
+      </style>
+    </head>
+    <body>
+      <div class="letterhead">
+        <div class="brand">ANGAZA <span>AWARDS</span></div>
+        <div class="subtitle">Official Voting Results</div>
+      </div>
+      <div class="meta-bar">
+        <span>Generated: ${generatedAt}</span>
+        <span>Categories Reported: ${tally.length}</span>
+      </div>
+      ${categoriesHtml}
+      <div class="footer-note">
+        This document reflects confirmed, payment-verified votes recorded at the time of generation. &copy; ${new Date().getFullYear()} Angaza Awards — Angaza Hope Foundation.
+      </div>
+    </body>
+    </html>`;
+
+  const printWindow = window.open('', '_blank');
+  printWindow.document.write(html);
+  printWindow.document.close();
+  printWindow.onload = () => {
+    printWindow.focus();
+    printWindow.print();
+  };
+}
+
 function LoginScreen({ onLoginSuccess }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -319,12 +415,21 @@ function VotingPanel({ token }) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-mono text-gray-500 uppercase tracking-wider">Live tally · refreshes every 30s</span>
-        <button
-          onClick={fetchTally}
-          className="text-[10px] font-mono uppercase tracking-wider px-3 py-1.5 rounded-lg border border-gray-800 text-gray-400 hover:border-gray-600 transition-colors"
-        >
-          Refresh Now
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => exportResultsToPDF(tally)}
+            disabled={tally.length === 0}
+            className="text-[10px] font-mono uppercase tracking-wider px-4 py-1.5 rounded-lg border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-colors disabled:opacity-40 flex items-center gap-1.5"
+          >
+            ⭳ Export Results (PDF)
+          </button>
+          <button
+            onClick={fetchTally}
+            className="text-[10px] font-mono uppercase tracking-wider px-3 py-1.5 rounded-lg border border-gray-800 text-gray-400 hover:border-gray-600 transition-colors"
+          >
+            Refresh Now
+          </button>
+        </div>
       </div>
       {tally.map((cat) => {
         const maxVotes = Math.max(...cat.nominees.map((n) => n.votes), 1);
@@ -339,7 +444,9 @@ function VotingPanel({ token }) {
                 <div key={n.nomineeName}>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-gray-300">{n.nomineeName}</span>
-                    <span className="text-gray-500 font-mono">{n.votes}</span>
+                    <span className="text-gray-500 font-mono">
+                      {n.votes} votes &middot; <span className="text-[#D4AF37]">{cat.totalVotes > 0 ? ((n.votes / cat.totalVotes) * 100).toFixed(2) : '0.00'}%</span>
+                    </span>
                   </div>
                   <div className="h-2 bg-gray-900 rounded-full overflow-hidden">
                     <div

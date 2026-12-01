@@ -54,6 +54,29 @@ export const list = async (req, res, next) => {
   }
 };
 
+// Public: list only APPROVED nominees, optionally filtered by category.
+// Safe to expose with no auth — never returns pending/rejected entries or
+// submitter contact details, so voters only see what's cleared for voting.
+export const listApproved = async (req, res, next) => {
+  try {
+    const { category } = req.query;
+    const filter = { status: 'approved' };
+    if (category) filter.category = category;
+
+    const nominations = await Nomination.find(filter)
+      .select('nomineeName category createdAt')
+      .sort({ nomineeName: 1 });
+
+    return res.status(200).json({
+      success: true,
+      status: 200,
+      data: nominations,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 export const updateStatus = async (req, res, next) => {
   try {
     const { id } = req.params;

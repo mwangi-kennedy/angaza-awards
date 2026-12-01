@@ -67,6 +67,17 @@ export default function AngazaAwardsDashboard() {
   const [justification, setJustification] = useState('');
   const [isSubmittingNomination, setIsSubmittingNomination] = useState(false);
   const [nominationError, setNominationError] = useState('');
+
+  // --- LIVE VOTING ---
+  const [voteCategory, setVoteCategory] = useState('');
+  const [approvedNominees, setApprovedNominees] = useState([]);
+  const [loadingNominees, setLoadingNominees] = useState(false);
+  const [tally, setTally] = useState([]);
+  const [voteModalNominee, setVoteModalNominee] = useState(null);
+  const [votePhone, setVotePhone] = useState('');
+  const [voteStage, setVoteStage] = useState('idle'); // idle | requesting | awaiting | success | failed
+  const [voteError, setVoteError] = useState('');
+  const [checkoutRequestId, setCheckoutRequestId] = useState('');
   const [isScrolled, setIsScrolled] = useState(false);
 
   const location = useLocation();
@@ -129,9 +140,14 @@ const [isSubmitting, setIsSubmitting] = useState(false);
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
       </svg>
     )},
-    { id: 'polls', label: 'Nominate & Polls', icon: (
+    { id: 'polls', label: 'Nominate', icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    )},
+    { id: 'vote', label: 'Vote', icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
       </svg>
     )},
     { id: 'gallery', label: 'Gallery', icon: (
@@ -287,6 +303,149 @@ const categories = [
       setIsSubmittingNomination(false);
     }
   };
+
+  // --- VOTING LOGIC ---
+  const fetchApprovedNominees = React.useCallback(async () => {
+    setLoadingNominees(true);
+    try {
+      // No category filter here — fetch ALL approved nominees once, then
+      // group them client-side so the user can browse every category
+      // without a separate request per category.
+      const res = await fetch(`${API_BASE}/nominations/approved`);
+      const data = await res.json();
+      if (res.ok && data.success) setApprovedNominees(data.data || []);
+    } catch (err) {
+      setApprovedNominees([]);
+    } finally {
+      setLoadingNominees(false);
+    }
+  }, [API_BASE]);
+
+  const fetchTally = React.useCallback(async () => {
+    try {
+      // No category filter — pull the full tally across all categories once.
+      const res = await fetch(`${API_BASE}/votes/tally`);
+      const data = await res.json();
+      if (res.ok && data.success) setTally(data.data || []);
+    } catch (err) {
+      // silent — tally is best-effort, not critical to the vote action
+    }
+  }, [API_BASE]);
+
+  // Group approved nominees by category so the Vote tab can list every
+  // category that actually has nominees, regardless of the full category
+  // list (some categories may have zero approved nominees so far).
+  const nomineesByCategory = React.useMemo(() => {
+    const map = {};
+    approvedNominees.forEach((n) => {
+      if (!map[n.category]) map[n.category] = [];
+      map[n.category].push(n);
+    });
+    return map;
+  }, [approvedNominees]);
+  const votableCategoryTitles = Object.keys(nomineesByCategory);
+
+  useEffect(() => {
+    if (!voteCategory && votableCategoryTitles.length > 0) {
+      setVoteCategory(votableCategoryTitles[0]);
+    }
+  }, [voteCategory, votableCategoryTitles]);
+
+  useEffect(() => {
+    if (activeTab !== 'vote') return;
+    fetchApprovedNominees();
+    fetchTally();
+    const interval = setInterval(() => fetchTally(), 15000);
+    return () => clearInterval(interval);
+  }, [activeTab, fetchApprovedNominees, fetchTally]);
+
+  const tallyForCategory = tally.find((t) => t.category === voteCategory);
+  const totalVotesInCategory = tallyForCategory?.totalVotes || 0;
+  const percentFor = (nomineeName) => {
+    if (!tallyForCategory || totalVotesInCategory === 0) return 0;
+    const entry = tallyForCategory.nominees.find((n) => n.nomineeName === nomineeName);
+    if (!entry) return 0;
+    return (entry.votes / totalVotesInCategory) * 100;
+  };
+
+  const openVoteModal = (nominee) => {
+    setVoteModalNominee(nominee);
+    setVotePhone('');
+    setVoteStage('idle');
+    setVoteError('');
+  };
+
+  const closeVoteModal = () => {
+    setVoteModalNominee(null);
+    setVoteStage('idle');
+    setVoteError('');
+    setCheckoutRequestId('');
+  };
+
+  const submitVotePayment = async (e) => {
+    e.preventDefault();
+    setVoteError('');
+    if (!/^(?:\+?254|0)7\d{8}$/.test(votePhone.trim())) {
+      setVoteError('Enter a valid Kenyan phone number (e.g. 07XXXXXXXX).');
+      return;
+    }
+    setVoteStage('requesting');
+    try {
+      const res = await fetch(`${API_BASE}/payments/stk-push`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nomineeName: voteModalNominee.nomineeName,
+          category: voteModalNominee.category,
+          voterPhone: votePhone.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setVoteError(data?.message || 'Could not start payment. Please try again.');
+        setVoteStage('failed');
+        return;
+      }
+      setCheckoutRequestId(data.data.checkoutRequestId);
+      setVoteStage('awaiting');
+    } catch (err) {
+      setVoteError('Network error. Please try again.');
+      setVoteStage('failed');
+    }
+  };
+
+  // Poll payment status every 3s while awaiting confirmation on the user's phone.
+  useEffect(() => {
+    if (voteStage !== 'awaiting' || !checkoutRequestId) return;
+    const poll = setInterval(async () => {
+      try {
+        const res = await fetch(`${API_BASE}/payments/status/${checkoutRequestId}`);
+        const data = await res.json();
+        if (res.ok && data.success) {
+          if (data.data.status === 'completed') {
+            setVoteStage('success');
+            fetchTally(voteCategory);
+            clearInterval(poll);
+          } else if (data.data.status === 'failed') {
+            setVoteError('Payment was not completed. Please try again.');
+            setVoteStage('failed');
+            clearInterval(poll);
+          }
+        }
+      } catch (err) {
+        // keep polling on transient network errors
+      }
+    }, 3000);
+    // Stop polling after 2 minutes to avoid an endless loop if the user never responds.
+    const timeout = setTimeout(() => {
+      clearInterval(poll);
+      if (voteStage === 'awaiting') {
+        setVoteError('Payment confirmation timed out. If you completed it on your phone, check back shortly.');
+        setVoteStage('failed');
+      }
+    }, 120000);
+    return () => { clearInterval(poll); clearTimeout(timeout); };
+  }, [voteStage, checkoutRequestId, API_BASE, voteCategory, fetchTally]);
 
   const aboutSidebarItems = [
   { id: 'about-us', label: 'About Us' },
@@ -1434,6 +1593,147 @@ const toggleFaq = (index) => {
                         </p>
                       </div>
                     </div>
+
+                  </div>
+                )}
+
+                {/* VOTE TAB — dedicated voting page */}
+                {activeTab === 'vote' && (
+                  <div className="space-y-8">
+                    {/* HEADER */}
+                    <div className="relative overflow-hidden rounded-2xl border border-[#D4AF37]/20 bg-gradient-to-br from-[#D4AF37]/[0.08] via-black to-black p-6 sm:p-8">
+                      <div className="absolute -top-10 -right-10 w-56 h-56 bg-[#D4AF37]/10 rounded-full blur-3xl pointer-events-none" />
+                      <div className="relative flex items-start justify-between flex-wrap gap-4">
+                        <div>
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest bg-red-500/10 text-red-400 border border-red-500/30 px-2.5 py-1 rounded-full">
+                            <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />
+                            Live Voting
+                          </span>
+                          <h3 className="text-2xl sm:text-3xl font-serif font-bold text-white uppercase tracking-wide mt-3">Cast Your Vote</h3>
+                          <p className="text-xs sm:text-sm text-gray-400 mt-2 max-w-md">
+                            Support your favorite nominee across every active category. Each vote is KES 10, verified instantly via M-Pesa.
+                          </p>
+                        </div>
+                        <div className="bg-black/60 border border-gray-800 rounded-xl px-5 py-3 text-center shrink-0">
+                          <div className="text-2xl font-serif font-bold text-[#D4AF37]">KES 10</div>
+                          <div className="text-[9px] font-mono uppercase tracking-widest text-gray-500 mt-0.5">Per Vote</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {loadingNominees ? (
+                      <div className="flex flex-col items-center justify-center py-20 gap-3">
+                        <div className="w-8 h-8 rounded-full border-2 border-[#D4AF37]/30 border-t-[#D4AF37] animate-spin" />
+                        <p className="text-xs text-gray-500 font-mono uppercase tracking-widest">Loading candidates…</p>
+                      </div>
+                    ) : votableCategoryTitles.length === 0 ? (
+                      <div className="text-center py-20 bg-black/30 border border-gray-800 rounded-2xl">
+                        <div className="w-14 h-14 mx-auto rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/20 flex items-center justify-center mb-4">
+                          <svg className="w-6 h-6 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                        </div>
+                        <p className="text-sm text-gray-300 font-semibold">No candidates are open for voting yet</p>
+                        <p className="text-xs text-gray-600 mt-2 max-w-sm mx-auto">Nominations are still being vetted by our committee — check back once nominees are approved for their category.</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+                        {/* CATEGORY SIDEBAR */}
+                        <div className="lg:col-span-1 lg:sticky lg:top-24 space-y-1.5">
+                          <span className="text-[10px] font-mono uppercase tracking-widest text-gray-500 block mb-2 px-1">Categories ({votableCategoryTitles.length})</span>
+                          <div className="space-y-1.5 max-h-[60vh] overflow-y-auto pr-1">
+                            {votableCategoryTitles.map((catTitle) => {
+                              const catMeta = categories.find((c) => c.title === catTitle);
+                              const isActive = voteCategory === catTitle;
+                              return (
+                                <button
+                                  key={catTitle}
+                                  onClick={() => setVoteCategory(catTitle)}
+                                  className={`w-full text-left px-4 py-3 rounded-xl text-xs font-mono transition-all duration-200 flex items-center gap-2.5 border ${
+                                    isActive
+                                      ? 'bg-[#D4AF37] text-black font-bold border-[#D4AF37] shadow-lg shadow-[#D4AF37]/20 scale-[1.02]'
+                                      : 'bg-black/40 text-gray-300 hover:bg-black/70 hover:border-gray-700 border-gray-800'
+                                  }`}
+                                >
+                                  <span className="text-base shrink-0">{catMeta?.icon || '🏆'}</span>
+                                  <span className="truncate uppercase tracking-wide">{catTitle}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* CANDIDATES FOR SELECTED CATEGORY */}
+                        <div className="lg:col-span-3 space-y-4">
+                          <div className="flex items-center justify-between border-b border-gray-800 pb-3">
+                            <h4 className="text-lg font-bold text-white uppercase font-serif tracking-wide flex items-center gap-2">
+                              <span>{categories.find((c) => c.title === voteCategory)?.icon || '🏆'}</span>
+                              {voteCategory}
+                            </h4>
+                            <span className="text-[10px] font-mono uppercase tracking-widest text-gray-500">
+                              {(nomineesByCategory[voteCategory] || []).length} candidate{(nomineesByCategory[voteCategory] || []).length === 1 ? '' : 's'}
+                            </span>
+                          </div>
+
+                          <div className="space-y-3">
+                            {[...(nomineesByCategory[voteCategory] || [])]
+                              .sort((a, b) => percentFor(b.nomineeName) - percentFor(a.nomineeName))
+                              .map((n, idx) => {
+                                const pct = percentFor(n.nomineeName);
+                                const isLeading = idx === 0 && pct > 0;
+                                return (
+                                  <div
+                                    key={n._id}
+                                    className={`relative overflow-hidden rounded-xl p-5 flex items-center gap-5 transition-all duration-300 border ${
+                                      isLeading
+                                        ? 'bg-gradient-to-r from-[#D4AF37]/[0.08] to-transparent border-[#D4AF37]/40'
+                                        : 'bg-black/50 border-gray-800 hover:border-gray-700'
+                                    }`}
+                                  >
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center justify-between gap-3 mb-2">
+                                        <div className="flex items-center gap-2 min-w-0">
+                                          {isLeading && (
+                                            <span className="text-[9px] font-mono uppercase tracking-widest bg-[#D4AF37] text-black px-2 py-0.5 rounded-full font-bold shrink-0">
+                                              Leading
+                                            </span>
+                                          )}
+                                          <span className="text-base font-bold text-white truncate">{n.nomineeName}</span>
+                                        </div>
+                                        <span className="text-xl font-serif font-bold text-[#D4AF37] shrink-0 tabular-nums">{pct.toFixed(2)}%</span>
+                                      </div>
+                                      <div className="h-2.5 bg-gray-900 rounded-full overflow-hidden">
+                                        <div
+                                          className="h-full rounded-full transition-all duration-700 ease-out"
+                                          style={{
+                                            width: `${pct}%`,
+                                            background: isLeading
+                                              ? 'linear-gradient(90deg, #D4AF37, #F4D97A)'
+                                              : '#D4AF37',
+                                          }}
+                                        />
+                                      </div>
+                                    </div>
+                                    <button
+                                      onClick={() => openVoteModal(n)}
+                                      className="px-5 py-3 bg-[#D4AF37] hover:bg-[#e6c75a] active:scale-95 text-black text-xs font-bold uppercase tracking-widest rounded-xl font-mono transition-all shrink-0 shadow-md hover:shadow-lg hover:shadow-[#D4AF37]/20 flex items-center gap-1.5"
+                                    >
+                                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" />
+                                      </svg>
+                                      Vote
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                          </div>
+
+                          <p className="text-[10px] text-gray-600 font-mono text-center pt-4 uppercase tracking-widest">
+                            Results update automatically &middot; Payment secured via M-Pesa
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1558,6 +1858,80 @@ const toggleFaq = (index) => {
 
         </div>
       </footer>
+
+      {/* VOTE PAYMENT MODAL */}
+      {voteModalNominee && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          onClick={closeVoteModal}
+        >
+          <div
+            className="bg-[#0c0c0d] border border-[#D4AF37]/30 rounded-2xl max-w-md w-full p-7 relative shadow-2xl shadow-[#D4AF37]/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={closeVoteModal}
+              className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
+              aria-label="Close"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
+            {voteStage === 'success' ? (
+              <div className="text-center py-4">
+                <div className="w-14 h-14 mx-auto rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center mb-4">
+                  <svg className="w-7 h-7 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-serif font-bold text-white uppercase tracking-wide">Vote Confirmed</h3>
+                <p className="text-xs text-gray-400 mt-2">
+                  Thank you! Your vote for <span className="text-[#D4AF37]">{voteModalNominee.nomineeName}</span> has been recorded.
+                </p>
+                <button onClick={closeVoteModal} className="mt-6 text-xs text-gray-500 hover:text-white underline transition-colors">Close</button>
+              </div>
+            ) : voteStage === 'awaiting' ? (
+              <div className="text-center py-4">
+                <div className="w-14 h-14 mx-auto rounded-full border-2 border-[#D4AF37]/30 border-t-[#D4AF37] animate-spin mb-4" />
+                <h3 className="text-lg font-serif font-bold text-white uppercase tracking-wide">Check Your Phone</h3>
+                <p className="text-xs text-gray-400 mt-2">
+                  Enter your M-Pesa PIN on <span className="text-[#D4AF37]">{votePhone}</span> to complete your KES 10 vote for {voteModalNominee.nomineeName}.
+                </p>
+              </div>
+            ) : (
+              <>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[#D4AF37]">Cast Your Vote</span>
+                <h3 className="text-xl font-serif font-bold text-white mt-1 uppercase tracking-wide">{voteModalNominee.nomineeName}</h3>
+                <p className="text-xs text-gray-400 mt-2">{voteModalNominee.category} &middot; KES 10 per vote</p>
+
+                <form onSubmit={submitVotePayment} className="mt-6 space-y-4">
+                  <div>
+                    <label className="text-[10px] font-mono uppercase tracking-widest text-gray-500">M-Pesa Phone Number</label>
+                    <input
+                      type="tel"
+                      required
+                      value={votePhone}
+                      onChange={(e) => setVotePhone(e.target.value)}
+                      className="w-full mt-1.5 bg-black border border-gray-800 focus:border-[#D4AF37] rounded-lg px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
+                      placeholder="07XXXXXXXX"
+                    />
+                  </div>
+                  {voteError && <p className="text-xs text-red-400">{voteError}</p>}
+                  <button
+                    type="submit"
+                    disabled={voteStage === 'requesting'}
+                    className="w-full py-3 bg-[#D4AF37] hover:bg-[#e6c75a] text-black font-mono font-bold text-xs uppercase tracking-widest rounded-lg transition-all disabled:opacity-50"
+                  >
+                    {voteStage === 'requesting' ? 'Sending prompt\u2026' : 'Pay KES 10 & Vote'}
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* GUEST PASS RESERVATION MODAL */}
       {isReserveModalOpen && (

@@ -20,7 +20,10 @@ router.post(
   nominationController.create,
 );
 
-// Admin only: list all nominations.
+// Public: list approved nominees only — this is what the voting UI calls.
+router.get('/approved', nominationController.listApproved);
+
+// Admin only: list all nominations (any status).
 router.get('/', authenticate, authorize('admin'), nominationController.list);
 
 // Admin only: approve / reject / move to review.
