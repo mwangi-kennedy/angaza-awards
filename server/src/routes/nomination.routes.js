@@ -41,4 +41,14 @@ router.patch(
   nominationController.updateStatus,
 );
 
+// Admin only: permanently delete a nomination record.
+router.delete(
+  '/:id',
+  authenticate,
+  authorize('admin'),
+  [param('id').isMongoId().withMessage('Invalid nomination id')],
+  validate,
+  nominationController.remove,
+);
+
 export default router;

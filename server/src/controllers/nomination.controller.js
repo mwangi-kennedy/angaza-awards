@@ -106,3 +106,29 @@ export const updateStatus = async (req, res, next) => {
     return next(err);
   }
 };
+
+// Admin only: permanently delete a single nomination record.
+export const remove = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const nomination = await Nomination.findByIdAndDelete(id);
+
+    if (!nomination) {
+      return res.status(404).json({
+        success: false,
+        status: 404,
+        message: 'Nomination not found',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      status: 200,
+      message: 'Nomination deleted',
+      data: nomination,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};

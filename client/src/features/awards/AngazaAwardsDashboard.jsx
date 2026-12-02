@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import bgImage from "../../assets/background.png";
+import MediaGallery from './MediaGallery'; // adjust path to wherever you save MediaGallery.jsx
 
 function Reveal({ children, delay = 0, className = '', variant = 'fade-up' }) {
   const [isVisible, setIsVisible] = useState(false);
@@ -249,10 +250,10 @@ const categories = [
       desc: "Formal disclosure of vetted candidates across all active awards tracks ahead of the public review panel."
     },
     {
-      date: "JAN 28, 2027",
+      date: "Date Out Soon",
       dateISO: "2027-01-28T18:00:00",
       title: "The 2026 Angaza Grand Gala Dinner & Awards Presentation",
-      location: "Grand Ballroom, Nairobi",
+      location: "Venue Out Soon",
       desc: "The annual celebration crowning category winners, industry pioneers, and corporate benchmark leaders."
     }
   ];
@@ -1076,9 +1077,11 @@ const toggleFaq = (index) => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                               {[
                                 { name: "Theuri David", role: "Executive Director" },
-                                { name: "Sir Isaac", role: "Head of Judging & Auditing" },
-                                { name: "Cristine Mwangi", role: "Corporate Partnerships" },
-                                { name: "Linda Wanjiru", role: "Events Coordinator" }
+                                { name: "Lydia Sharon", role: "Chief Operation Officer / Finance" },
+                                { name: "Purity Njeri", role: "Director Communications" },
+                                { name: "Lucy Nyambura", role: "Director Marketing" },
+                                { name: "Sir Isaac", role: "Director, Events & Logistics" },
+                                { name: "Kennedy Mwangi", role: "Director ICT" }
                               ].map((staff, idx) => (
                                 <div key={idx} className="bg-black/50 border border-gray-800 p-6 rounded-lg text-center">
                                   <div className="w-16 h-16 bg-gray-800 rounded-full mx-auto mb-4 border border-[#D4AF37]/50 flex items-center justify-center text-xl">👤</div>
@@ -1106,7 +1109,7 @@ const toggleFaq = (index) => {
       </div>
       <div className="inline-flex items-center gap-2 text-xs font-mono text-gray-300 bg-[#111112] border border-gray-800 px-4 py-2 rounded-lg self-start sm:self-auto shadow-sm">
         <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse"></span>
-        <span>Published Bi-Weekly</span>
+        <span>Published Monthly</span>
       </div>
     </div>
 
@@ -1634,7 +1637,7 @@ const toggleFaq = (index) => {
                           </svg>
                         </div>
                         <p className="text-sm text-gray-300 font-semibold">No candidates are open for voting yet</p>
-                        <p className="text-xs text-gray-600 mt-2 max-w-sm mx-auto">Nominations are still being vetted by our committee — check back once nominees are approved for their category.</p>
+                        <p className="text-xs text-gray-600 mt-2 max-w-sm mx-auto">Nominations are still being vetted by our committee, check back once nominees are approved for their category.</p>
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
@@ -1739,20 +1742,13 @@ const toggleFaq = (index) => {
 
                 {/* GALLERY TAB */}
                 {activeTab === 'gallery' && (
-                  <div className="space-y-6">
-                    <div className="border-b border-gray-800 pb-4">
-                      <h3 className="text-xl font-bold font-serif text-white uppercase tracking-wider">Media Highlights Showcase</h3>
-                      <p className="text-xs text-gray-400 mt-1">Archived documentation and presentation captures.</p>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                      {[1, 2, 3, 4].map((item) => (
-                        <div key={item} className="aspect-square bg-black border border-gray-800 rounded-xl relative overflow-hidden group hover:border-[#D4AF37]/50 transition-all duration-300 flex flex-col items-center justify-center hover:scale-[1.02]">
-                          <span className="text-2xl opacity-40 group-hover:opacity-100 group-hover:scale-125 transition-all duration-300">📸</span>
-                          <span className="text-[10px] font-mono text-gray-600 group-hover:text-gray-400 mt-2 block transition-colors">Capture_Node_0{item}.png</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  <MediaGallery
+                    items={[
+                      // Replace these with your real photos once ready, e.g.:
+                      // { src: '/media/gala-2026-01.jpg', caption: 'Gala Night — Red Carpet', category: 'Gala' },
+                      // { src: '/media/gala-2026-02.jpg', caption: 'Winners on Stage', category: 'Gala' },
+                    ]}
+                  />
                 )}
 
               </div>

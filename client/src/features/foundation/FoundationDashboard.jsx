@@ -15,11 +15,13 @@ import MentorshipImage from '../../assets/Mentorship.jpg';
 import PWDImage from '../../assets/PWD.jpg';
 import HandoverImage from '../../assets/Handover.jpg';
 import YouthImage from '../../assets/Youth.jpg';
+import ExpiringAnnouncementBanner from './ExpiringAnnouncementBanner';
 
 
 const ORANGE = '#F2751A';
 const ORANGE_LIGHT = '#FFA65C';
 const YELLOW = '#FFD84D';
+
 
 const contact = {
   phone: '+254 707 045 440',
@@ -118,7 +120,7 @@ const team = [
   { name: 'Purity Njeri', role: 'Director, Communications', photo: purityPhoto },
   { name: 'Lucy Nyambura', role: 'Director, Marketing', photo: lucyPhoto },
   { name: 'Isaac Gakuo', role: 'Director, Events & Logistics', photo: isaacPhoto },
-  { name: 'Kennedy Mwangi', role: 'Head of ICT', photo: kennedyPhoto, transform: 'scale(1.6) translateY(10%)', },];
+  { name: 'Kennedy Mwangi', role: 'Director, ICT', photo: kennedyPhoto, transform: 'scale(1.6) translateY(10%)', },];
   
   const testimonials = [
     {
@@ -375,6 +377,8 @@ const handleContactSubmit = async (e) => {
   }
 };
   return (
+
+    
     <div className="w-full min-h-screen bg-[#0B0B0C] text-white font-sans overflow-x-hidden">
 
       {/* ANNOUNCEMENT BAR */}
@@ -456,6 +460,8 @@ const handleContactSubmit = async (e) => {
           {NEXT_EVENT.location}
         </span>
       </div>
+
+      
 
       {/* COUNTDOWN TIMER */}
       <div className="flex items-center gap-1.5 font-bold tracking-wider bg-black/90 text-white px-3 py-1 rounded-lg shadow-md border border-black">
