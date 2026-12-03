@@ -15,8 +15,7 @@ import MentorshipImage from '../../assets/Mentorship.jpg';
 import PWDImage from '../../assets/PWD.jpg';
 import HandoverImage from '../../assets/Handover.jpg';
 import YouthImage from '../../assets/Youth.jpg';
-import ExpiringAnnouncementBanner from './ExpiringAnnouncementBanner';
-
+import RotatingAnnouncementBar from './RotatingAnnouncementBar';
 
 const ORANGE = '#F2751A';
 const ORANGE_LIGHT = '#FFA65C';
@@ -377,132 +376,154 @@ const handleContactSubmit = async (e) => {
   }
 };
   return (
-
-    
+  
     <div className="w-full min-h-screen bg-[#0B0B0C] text-white font-sans overflow-x-hidden">
 
-      {/* ANNOUNCEMENT BAR */}
-{countdown.isTBA ? (
-  <button
-    type="button"
-    onClick={goToEventsSection}
-    className="w-full text-black text-[11px] sm:text-xs font-mono uppercase tracking-widest text-center py-3 px-4 relative z-50 shadow-lg border-b-2 border-black/20 cursor-pointer hover:brightness-105 transition-all overflow-hidden"
-    style={{
-      backgroundImage: `linear-gradient(90deg, ${ORANGE}, ${YELLOW}, ${ORANGE})`,
-      backgroundSize: '200% 100%',
-      animation: 'shimmer-bar 4s linear infinite',
-    }}
-  >
-    <style>{`
-      @keyframes shimmer-bar {
-        0% { background-position: 0% 50%; }
-        100% { background-position: 200% 50%; }
-      }
-      @keyframes pulse-dot {
-        0%, 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0.35); }
-        50% { box-shadow: 0 0 0 5px rgba(0,0,0,0); }
-      }
-    `}</style>
-    <span className="relative z-10 inline-flex items-center gap-1.5 bg-black text-white text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full font-sans shadow-md mr-2">
-      <span className="w-1.5 h-1.5 rounded-full bg-white animate-[pulse-dot_1.6s_ease-in-out_infinite]" />
-      Save the Date
-    </span>
-    <span className="relative z-10 font-bold">
-      {NEXT_EVENT.name} &mdash; Date to be announced.{' '}
-      <span className="underline underline-offset-2">See Event Details &rarr;</span>
-    </span>
-  </button>
-) : countdown.isPast ? (
-  <div
-    className="w-full text-black text-[11px] sm:text-xs font-mono uppercase tracking-widest text-center py-2.5 px-4 relative z-50 shadow-md border-b border-black/10"
-    style={{ backgroundColor: ORANGE }}
-  >
-    Empower &middot; Inspire &middot; Transform &mdash;{' '}
-    <Link to="/awards" className="underline hover:opacity-70 transition-opacity font-bold">
-      See the Angaza Awards &rarr;
-    </Link>
-  </div>
-) : (
-  <div
-    className="w-full text-black font-mono py-2.5 px-4 relative z-50 shadow-lg border-b border-black/10 overflow-hidden"
-    style={{ backgroundColor: ORANGE }}
-  >
-    {/* LEFT END: CHARITY MOTIF (GIVE HOPE) */}
-    <div className="hidden lg:flex absolute left-6 top-1/2 -translate-y-1/2 items-center gap-2 opacity-85">
-      <div className="w-8 h-8 rounded-full bg-black/10 border border-black/20 flex items-center justify-center shadow-inner">
-        <svg className="w-4 h-4 text-black" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-        </svg>
-      </div>
-      <span className="text-[10px] font-bold uppercase tracking-widest text-black/80">
-        Give Hope
+{/* ANNOUNCEMENT BAR — commented out in favor of RotatingAnnouncementBar below.
+    Flip the `false` to `true` if you ever want this countdown/Donate bar
+    back (e.g. once a real event date is set and you want the full
+    countdown + Donate CTA experience again). */}
+{false && (
+  countdown.isTBA ? (
+    <button
+      type="button"
+      onClick={goToEventsSection}
+      className="w-full text-black text-[11px] sm:text-xs font-mono uppercase tracking-widest text-center py-3 px-4 relative z-50 shadow-lg border-b-2 border-black/20 cursor-pointer hover:brightness-105 transition-all overflow-hidden"
+      style={{
+        backgroundImage: `linear-gradient(90deg, ${ORANGE}, ${YELLOW}, ${ORANGE})`,
+        backgroundSize: '200% 100%',
+        animation: 'shimmer-bar 4s linear infinite',
+      }}
+    >
+      <style>{`
+        @keyframes shimmer-bar {
+          0% { background-position: 0% 50%; }
+          100% { background-position: 200% 50%; }
+        }
+        @keyframes pulse-dot {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0.35); }
+          50% { box-shadow: 0 0 0 5px rgba(0,0,0,0); }
+        }
+      `}</style>
+      <span className="relative z-10 inline-flex items-center gap-1.5 bg-black text-white text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full font-sans shadow-md mr-2">
+        <span className="w-1.5 h-1.5 rounded-full bg-white animate-[pulse-dot_1.6s_ease-in-out_infinite]" />
+        Save the Date
       </span>
-    </div>
-
-    {/* CENTER CONTENT */}
-    <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-xs">
-      
-      {/* EVENT DETAILS */}
-      <div className="flex items-center gap-2 font-bold tracking-wide">
-        <span className="bg-black text-white text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full font-sans shadow-sm">
-          Next Event
-        </span>
-        <span className="font-serif font-bold text-sm sm:text-base text-black">
-          {NEXT_EVENT.name}
-        </span>
-        <span className="hidden md:inline text-black/40">•</span>
-        <span className="hidden md:inline text-black/80 font-medium">
-          {new Date(NEXT_EVENT.dateISO).toLocaleDateString('en-KE', {
-            month: 'short',
-            day: 'numeric',
-          })}
-          {' · '}
-          {NEXT_EVENT.location}
-        </span>
-      </div>
-
-      
-
-      {/* COUNTDOWN TIMER */}
-      <div className="flex items-center gap-1.5 font-bold tracking-wider bg-black/90 text-white px-3 py-1 rounded-lg shadow-md border border-black">
-        <span>{String(countdown.days).padStart(2, '0')}<span className="text-[9px] text-zinc-400 font-normal mr-0.5">d</span></span>
-        <span className="text-amber-400">:</span>
-        <span>{String(countdown.hours).padStart(2, '0')}<span className="text-[9px] text-zinc-400 font-normal mr-0.5">h</span></span>
-        <span className="text-amber-400">:</span>
-        <span>{String(countdown.minutes).padStart(2, '0')}<span className="text-[9px] text-zinc-400 font-normal mr-0.5">m</span></span>
-        <span className="text-amber-400">:</span>
-        <span style={{ color: ORANGE_LIGHT }}>{String(countdown.seconds).padStart(2, '0')}<span className="text-[9px] text-zinc-400 font-normal">s</span></span>
-      </div>
-
-      {/* DONATE BUTTON */}
-      <button
-        onClick={() => {
-          setActiveTab('programmes');
-          setProgramSubTab('donate');
-        }}
-        className="bg-black hover:bg-zinc-800 text-white px-3.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all transform hover:scale-105 flex items-center gap-1 shadow-md"
-      >
-        <span>Donate</span>
-        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-        </svg>
-      </button>
-
-    </div>
-
-    {/* RIGHT END: CHARITY MOTIF (TRANSFORM LIVES) */}
-    <div className="hidden lg:flex absolute right-6 top-1/2 -translate-y-1/2 items-center gap-2 opacity-85">
-      <span className="text-[10px] font-bold uppercase tracking-widest text-black/80">
-        Transform
+      <span className="relative z-10 font-bold">
+        {NEXT_EVENT.name} &mdash; Date to be announced.{' '}
+        <span className="underline underline-offset-2">See Event Details &rarr;</span>
       </span>
-      <div className="w-8 h-8 rounded-full bg-black/10 border border-black/20 flex items-center justify-center shadow-inner">
-        <svg className="w-4 h-4 text-black" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-        </svg>
-      </div>
+    </button>
+  ) : countdown.isPast ? (
+    <div
+      className="w-full text-black text-[11px] sm:text-xs font-mono uppercase tracking-widest text-center py-2.5 px-4 relative z-50 shadow-md border-b border-black/10"
+      style={{ backgroundColor: ORANGE }}
+    >
+      Empower &middot; Inspire &middot; Transform &mdash;{' '}
+      <Link to="/awards" className="underline hover:opacity-70 transition-opacity font-bold">
+        See the Angaza Awards &rarr;
+      </Link>
     </div>
-  </div>
-)}
+  ) : (
+    <div
+      className="w-full text-black font-mono py-2.5 px-4 relative z-50 shadow-lg border-b border-black/10 overflow-hidden"
+      style={{ backgroundColor: ORANGE }}
+    >
+      {/* LEFT END: CHARITY MOTIF (GIVE HOPE) */}
+      <div className="hidden lg:flex absolute left-6 top-1/2 -translate-y-1/2 items-center gap-2 opacity-85">
+        <div className="w-8 h-8 rounded-full bg-black/10 border border-black/20 flex items-center justify-center shadow-inner">
+          <svg className="w-4 h-4 text-black" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </div>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-black/80">
+          Give Hope
+        </span>
+      </div>
+
+      {/* CENTER CONTENT */}
+      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-xs">
+        {/* EVENT DETAILS */}
+        <div className="flex items-center gap-2 font-bold tracking-wide">
+          <span className="bg-black text-white text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full font-sans shadow-sm">
+            Next Event
+          </span>
+          <span className="font-serif font-bold text-sm sm:text-base text-black">
+            {NEXT_EVENT.name}
+          </span>
+          <span className="hidden md:inline text-black/40">•</span>
+          <span className="hidden md:inline text-black/80 font-medium">
+            {new Date(NEXT_EVENT.dateISO).toLocaleDateString('en-KE', {
+              month: 'short',
+              day: 'numeric',
+              })}
+              {' · '}
+              {NEXT_EVENT.location}
+            </span>
+          </div>
+
+
+          {/* COUNTDOWN TIMER */}
+          <div className="flex items-center gap-1.5 font-bold tracking-wider bg-black/90 text-white px-3 py-1 rounded-lg shadow-md border border-black">
+            <span>{String(countdown.days).padStart(2, '0')}<span className="text-[9px] text-zinc-400 font-normal mr-0.5">d</span></span>
+            <span className="text-amber-400">:</span>
+            <span>{String(countdown.hours).padStart(2, '0')}<span className="text-[9px] text-zinc-400 font-normal mr-0.5">h</span></span>
+            <span className="text-amber-400">:</span>
+            <span>{String(countdown.minutes).padStart(2, '0')}<span className="text-[9px] text-zinc-400 font-normal mr-0.5">m</span></span>
+            <span className="text-amber-400">:</span>
+            <span style={{ color: ORANGE_LIGHT }}>{String(countdown.seconds).padStart(2, '0')}<span className="text-[9px] text-zinc-400 font-normal">s</span></span>
+          </div>
+
+          {/* DONATE BUTTON */}
+          <button
+            onClick={() => {
+              setActiveTab('programmes');
+              setProgramSubTab('donate');
+            }}
+            className="bg-black hover:bg-zinc-800 text-white px-3.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all transform hover:scale-105 flex items-center gap-1 shadow-md"
+          >
+            <span>Donate</span>
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </button>
+
+        </div>
+
+        {/* RIGHT END: CHARITY MOTIF (TRANSFORM LIVES) */}
+        <div className="hidden lg:flex absolute right-6 top-1/2 -translate-y-1/2 items-center gap-2 opacity-85">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-black/80">
+            Transform
+          </span>
+          <div className="w-8 h-8 rounded-full bg-black/10 border border-black/20 flex items-center justify-center shadow-inner">
+            <svg className="w-4 h-4 text-black" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    )
+  )}
+
+<RotatingAnnouncementBar
+  announcements={[
+    {
+      id: 'gala',
+      badge: 'SAVE THE DATE',
+      text: 'Angaza Hope Foundation Annual Gala — date to be announced.',
+      ctaLabel: 'See Event Details',
+      onCtaClick: goToEventsSection,
+    },
+    {
+      id: 'cohort1',
+      badge: 'LIVE INTAKE',
+      text: 'Cohort 1: Leadership & Impact Development Programme — applications closing soon.',
+      ctaLabel: 'Apply Now',
+      ctaHref: 'https://forms.gle/xqpkLLL4QpwRni7J6',
+      expiresAt: '2026-12-31T23:59:59+03:00',
+    },
+  ]}
+/>
 
       {/* STICKY HEADER */}
       <header
