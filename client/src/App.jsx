@@ -15,7 +15,7 @@ export default function App() {
         <Route path="/awards" element={<AngazaAwardsDashboard />} />
 
         {/* Admin — nominations management & voting monitor, login-gated inside the component */}
-        <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/adnim" element={<AdminDashboard />} />
 
         {/* Fallback: unknown routes go back to the Foundation home */}
         <Route path="*" element={<FoundationDashboard />} />

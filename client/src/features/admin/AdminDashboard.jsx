@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { AdminInactivityGuard } from "./AdminInactivityGuard";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 const GOLD = '#D4AF37';
@@ -1146,7 +1147,8 @@ export default function AdminDashboard() {
     return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
   }
 
-  return (
+ return (
+  <AdminInactivityGuard onLogout={confirmLogout}>
     <div className="min-h-screen bg-[#060606] text-gray-100 font-sans">
       <header className="border-b border-gray-800 bg-black/60">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
@@ -1200,5 +1202,6 @@ export default function AdminDashboard() {
         onCancel={() => setShowLogoutConfirm(false)}
       />
     </div>
-  );
+  </AdminInactivityGuard>
+);
 }

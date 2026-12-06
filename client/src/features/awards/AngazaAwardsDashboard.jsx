@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import bgImage from "../../assets/background.png";
-import MediaGallery from './MediaGallery'; // adjust path to wherever you save MediaGallery.jsx
+import MediaGallery from './MediaGallery'; 
 
 function Reveal({ children, delay = 0, className = '', variant = 'fade-up' }) {
   const [isVisible, setIsVisible] = useState(false);
@@ -69,14 +69,14 @@ export default function AngazaAwardsDashboard() {
   const [isSubmittingNomination, setIsSubmittingNomination] = useState(false);
   const [nominationError, setNominationError] = useState('');
 
-  // --- LIVE VOTING ---
+  
   const [voteCategory, setVoteCategory] = useState('');
   const [approvedNominees, setApprovedNominees] = useState([]);
   const [loadingNominees, setLoadingNominees] = useState(false);
   const [tally, setTally] = useState([]);
   const [voteModalNominee, setVoteModalNominee] = useState(null);
   const [votePhone, setVotePhone] = useState('');
-  const [voteStage, setVoteStage] = useState('idle'); // idle | requesting | awaiting | success | failed
+  const [voteStage, setVoteStage] = useState('idle'); 
   const [voteError, setVoteError] = useState('');
   const [checkoutRequestId, setCheckoutRequestId] = useState('');
   const [isScrolled, setIsScrolled] = useState(false);
@@ -305,13 +305,10 @@ const categories = [
     }
   };
 
-  // --- VOTING LOGIC ---
+  
   const fetchApprovedNominees = React.useCallback(async () => {
     setLoadingNominees(true);
     try {
-      // No category filter here — fetch ALL approved nominees once, then
-      // group them client-side so the user can browse every category
-      // without a separate request per category.
       const res = await fetch(`${API_BASE}/nominations/approved`);
       const data = await res.json();
       if (res.ok && data.success) setApprovedNominees(data.data || []);
@@ -324,18 +321,16 @@ const categories = [
 
   const fetchTally = React.useCallback(async () => {
     try {
-      // No category filter — pull the full tally across all categories once.
+      
       const res = await fetch(`${API_BASE}/votes/tally`);
       const data = await res.json();
       if (res.ok && data.success) setTally(data.data || []);
     } catch (err) {
-      // silent — tally is best-effort, not critical to the vote action
+     
     }
   }, [API_BASE]);
 
-  // Group approved nominees by category so the Vote tab can list every
-  // category that actually has nominees, regardless of the full category
-  // list (some categories may have zero approved nominees so far).
+  
   const nomineesByCategory = React.useMemo(() => {
     const map = {};
     approvedNominees.forEach((n) => {
@@ -981,7 +976,7 @@ const toggleFaq = (index) => {
                                   <div>
                                     <h4 className="text-base font-bold text-white font-serif uppercase">{evt.title}</h4>
                                     <p className="text-xs text-gray-400 mt-2">{evt.desc}</p>
-                                    <p className="text-xs text-amber-100/60 font-mono mt-2">📍 {evt.location}</p>
+                                    <p className="text-xs text-amber-100/60 font-mono mt-2"> {evt.location}</p>
                                   </div>
                                 </div>
                               ))}
@@ -1152,7 +1147,7 @@ const toggleFaq = (index) => {
         <div className="pt-2">
           {subscribed ? (
             <div className="bg-black/90 border border-[#D4AF37] p-6 rounded-xl text-center space-y-3 animate-fade-in shadow-xl">
-              <div className="text-3xl">🎉</div>
+              <div className="text-3xl"></div>
               <h4 className="text-sm font-serif font-bold text-white uppercase tracking-wider">
                 You're on the VIP List
               </h4>
@@ -1214,7 +1209,7 @@ const toggleFaq = (index) => {
               </button>
 
               <p className="text-[10px] text-gray-500 text-center leading-normal">
-                🔒 Zero spam. Unsubscribe at any time.
+                Zero spam. Unsubscribe at any time.
               </p>
             </form>
           )}
@@ -1293,21 +1288,21 @@ const toggleFaq = (index) => {
                                 
                                 <div className="space-y-4">
                                   <div className="flex items-start gap-4">
-                                    <span className="text-2xl">📍</span>
+                                    <span className="text-2xl"></span>
                                     <div>
                                       <h4 className="text-white font-bold text-sm">Headquarters</h4>
                                       <p className="text-gray-400 text-sm mt-1">Nairobi, Kenya<br/>Westlands</p>
                                     </div>
                                   </div>
                                   <div className="flex items-start gap-4">
-                                    <span className="text-2xl">📞</span>
+                                    <span className="text-2xl"></span>
                                     <div>
                                       <h4 className="text-white font-bold text-sm">Phone</h4>
                                       <p className="text-gray-400 text-sm mt-1">{socials.phone}</p>
                                     </div>
                                   </div>
                                   <div className="flex items-start gap-4">
-                                    <span className="text-2xl">✉️</span>
+                                    <span className="text-2xl"></span>
                                     <div>
                                       <h4 className="text-white font-bold text-sm">Email</h4>
                                       <a href={`mailto:${socials.email}`} className="text-[#D4AF37] hover:underline text-sm mt-1 block">{socials.email}</a>
@@ -1364,7 +1359,7 @@ const toggleFaq = (index) => {
                               {evt.title}
                             </h4>
                             <p className="text-xs text-amber-100/60 font-mono mt-2 flex items-center gap-1">
-                              📍 {evt.location}
+                               {evt.location}
                             </p>
                             <p className="text-xs text-gray-400 mt-3 leading-relaxed">
                               {evt.desc}
@@ -1847,8 +1842,8 @@ const toggleFaq = (index) => {
 
           <div className="space-y-2 text-xs font-mono text-gray-400">
             <h4 className="text-xs uppercase font-bold tracking-widest text-[#D4AF37] font-sans">Contact Points</h4>
-            <p className="block">📞 Central Line: {socials.phone}</p>
-            <p className="block truncate">✉️ Primary Inbox: {socials.email}</p>
+            <p className="block"> Central Line: {socials.phone}</p>
+            <p className="block truncate"> Primary Inbox: {socials.email}</p>
             <p className="text-[10px] text-gray-600 pt-2">© 2026 Angaza Foundation. All Rights Reserved.</p>
           </div>
 
@@ -1954,7 +1949,7 @@ const toggleFaq = (index) => {
                 <span className="text-[10px] font-mono uppercase tracking-widest text-[#D4AF37]">Guest Pass Reservation</span>
                 <h3 className="text-xl font-serif font-bold text-white mt-1 uppercase tracking-wide">{reserveEvent?.title}</h3>
                 <p className="text-xs text-gray-400 mt-2 flex items-center gap-1">
-                  📍 {reserveEvent?.location} &nbsp;·&nbsp; {reserveEvent?.date}
+                   {reserveEvent?.location} &nbsp;·&nbsp; {reserveEvent?.date}
                 </p>
 
                 <form onSubmit={handleReserveSubmit} className="mt-6 space-y-4">

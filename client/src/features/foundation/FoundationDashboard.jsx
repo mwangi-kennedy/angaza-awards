@@ -768,37 +768,17 @@ const handleContactSubmit = async (e) => {
               {countdown.isTBA ? (
                 /* --- STATE 0: GALA PLANNED, DATE NOT YET CONFIRMED --- */
                 <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 overflow-hidden">
-                  {/* FLOATING BALLOONS */}
-                  <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                    {[
-                      { left: '4%', size: 34, color: ORANGE, delay: '0s', duration: '6s' },
-                      { left: '14%', size: 22, color: YELLOW, delay: '1.2s', duration: '7.5s' },
-                      { left: '85%', size: 30, color: ORANGE_LIGHT, delay: '0.6s', duration: '6.8s' },
-                      { left: '93%', size: 20, color: YELLOW, delay: '2s', duration: '8s' },
-                      { left: '48%', size: 18, color: ORANGE_LIGHT, delay: '1.6s', duration: '7s' },
-                    ].map((b, i) => (
-                      <span
-                        key={i}
-                        className="absolute bottom-0 rounded-full shadow-lg animate-[float-balloon_7s_ease-in-out_infinite]"
-                        style={{
-                          left: b.left,
-                          width: b.size,
-                          height: b.size * 1.2,
-                          backgroundColor: b.color,
-                          opacity: 0.55,
-                          animationDelay: b.delay,
-                          animationDuration: b.duration,
-                        }}
-                      />
-                    ))}
-                  </div>
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden animate-[glow-pulse_4s_ease-in-out_infinite]"
+                    aria-hidden="true"
+                    style={{
+                      background: `radial-gradient(circle at 50% 50%, ${ORANGE_LIGHT}33, transparent 70%)`,
+                    }}
+                  />
+
                   <style>{`
-                    @keyframes float-balloon {
-                      0% { transform: translateY(0) rotate(-3deg); opacity: 0; }
-                      10% { opacity: 0.55; }
-                      50% { transform: translateY(-140px) rotate(3deg); }
-                      90% { opacity: 0.4; }
-                      100% { transform: translateY(-260px) rotate(-3deg); opacity: 0; }
+                    @keyframes glow-pulse {
+                      0%, 100% { opacity: 0.25; }
+                      50% { opacity: 0.6; }
                     }
                   `}</style>
                   <div className="relative z-10">
@@ -806,7 +786,7 @@ const handleContactSubmit = async (e) => {
                       className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 rounded-md"
                       style={{ backgroundColor: `${ORANGE}22`, color: ORANGE_LIGHT }}
                     >
-                      🎉 Coming Soon
+                       Coming Soon
                     </span>
                     <h3 className="font-serif text-2xl font-bold mt-3">{NEXT_EVENT.name}</h3>
                     <p className="text-sm text-gray-400 mt-1 max-w-xl">
@@ -815,7 +795,7 @@ const handleContactSubmit = async (e) => {
                       here and across our social channels soon, so check back or follow us to be the first to know.
                     </p>
                     <p className="text-xs text-gray-500 mt-2 font-mono uppercase tracking-wider">
-                      🎈 {NEXT_EVENT.location}
+                       {NEXT_EVENT.location}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-3 relative z-20 shrink-0">
@@ -1991,15 +1971,15 @@ const handleContactSubmit = async (e) => {
                 <div className="space-y-4">
                   <div className="bg-[#111112] border border-gray-800 rounded-2xl p-6">
                     <span className="text-[10px] font-mono uppercase tracking-widest" style={{ color: ORANGE_LIGHT }}>Phone</span>
-                    <p className="mt-2 text-sm text-gray-300">📞 {contact?.phone || '+254 707 045 440'}</p>
+                    <p className="mt-2 text-sm text-gray-300"> {contact?.phone || '+254 707 045 440'}</p>
                   </div>
                   <div className="bg-[#111112] border border-gray-800 rounded-2xl p-6">
                     <span className="text-[10px] font-mono uppercase tracking-widest" style={{ color: ORANGE_LIGHT }}>Email</span>
-                    <p className="mt-2 text-sm text-gray-300 break-all">✉️ {contact?.email || 'angazahope.org@gmail.com'}</p>
+                    <p className="mt-2 text-sm text-gray-300 break-all"> {contact?.email || 'angazahope.org@gmail.com'}</p>
                   </div>
                   <div className="bg-[#111112] border border-gray-800 rounded-2xl p-6">
                     <span className="text-[10px] font-mono uppercase tracking-widest" style={{ color: ORANGE_LIGHT }}>Website</span>
-                    <p className="mt-2 text-sm text-gray-300">🌐 {contact?.website || 'www.angazahope.org'}</p>
+                    <p className="mt-2 text-sm text-gray-300"> {contact?.website || 'www.angazahope.org'}</p>
                   </div>
                   <div className="rounded-2xl p-6 border" style={{ borderColor: `${ORANGE}33` }}>
                     <span className="text-[10px] font-mono uppercase tracking-widest" style={{ color: ORANGE_LIGHT }}>Angaza Awards Enquiries</span>
@@ -2105,9 +2085,9 @@ const handleContactSubmit = async (e) => {
 
           <div className="space-y-2 text-xs font-mono text-gray-400">
             <h4 className="text-xs uppercase font-bold tracking-widest font-sans" style={{ color: ORANGE }}>Contact Points</h4>
-            <p className="block">📞 {contact.phone}</p>
-            <p className="block truncate">✉️ {contact.email}</p>
-            <p className="block">🌐 {contact.website}</p>
+            <p className="block"> {contact.phone}</p>
+            <p className="block truncate"> {contact.email}</p>
+            <p className="block"> {contact.website}</p>
             <p className="text-[10px] text-gray-600 pt-2">© 2026 Angaza Hope Foundation. All Rights Reserved.</p>
           </div>
         </div>
